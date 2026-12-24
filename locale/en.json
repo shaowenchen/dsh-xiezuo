@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Group chats",
+    "title": "xiezuo",
     "description": "Connect a WPS 365 (Xiezuo) app, follow the group chats it belongs to over the official WebSocket event subscription, read their messages, and send messages back. Configure the app id and secret in the panel or in this plugin's config.",
     "detail": "docs/DETAIL.md"
   }

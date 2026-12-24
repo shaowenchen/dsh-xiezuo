@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "群聊",
+    "title": "xiezuo",
     "description": "配置 WPS 365（协作）应用凭证后，通过官方 WebSocket 事件订阅接收应用所在群的消息：左侧按最新消息排列会话，右侧查看聊天内容并直接发消息。应用凭证可在面板中或本插件配置里填写。",
     "detail": "docs/DETAIL.md"
   }

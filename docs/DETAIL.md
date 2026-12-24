@@ -1,6 +1,6 @@
-# Group chats (dsh-xiezuo)
+# xiezuo (dsh-xiezuo)
 
-Adds a **Group chats** (群聊) entry to the DSH sidebar.
+Adds a **xiezuo** entry to the DSH sidebar.
 
 ## What it shows
 
