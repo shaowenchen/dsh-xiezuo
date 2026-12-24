@@ -314,3 +314,45 @@ test('unconfigured panel shows the setup form and saves credentials', async (t) 
   await flush()
   assert.match(rendered.container.textContent, /运维值班群/)
 })
+
+test('each chat keeps its own draft when switching', async (t) => {
+  const state = makeState({
+    chats: [
+      { id: 'c1', name: '运维值班群', type: 'group', lastMessage: '网关 5xx 升了', lastTime: 2000, unread: 0 },
+      { id: 'c2', name: '发布群', type: 'group', lastMessage: '今晚发布', lastTime: 1000, unread: 1 },
+    ],
+  })
+  const host = setupFetch(state)
+  const rendered = await renderPanel(state, null)
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+  const textarea = rendered.container.querySelector('.dxz-textarea')
+  const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value').set
+  const type = async (value) => {
+    await act(async () => {
+      setter.call(textarea, value)
+      textarea.dispatchEvent(new dom.window.Event('input', { bubbles: true }))
+    })
+  }
+  const clickChat = async (name) => {
+    const button = [...rendered.container.querySelectorAll('.dxz-chat')].find((element) =>
+      element.textContent.includes(name),
+    )
+    assert.ok(button, `chat ${name} is listed`)
+    await act(async () => {
+      button.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+    })
+    await flush()
+  }
+  await type('草稿A')
+  await clickChat('发布群')
+  assert.equal(textarea.value, '', 'switching chats must not carry the previous draft over')
+  await type('草稿B')
+  await clickChat('运维值班群')
+  assert.equal(textarea.value, '草稿A', 'the first chat draft comes back')
+  await clickChat('发布群')
+  assert.equal(textarea.value, '草稿B', 'the second chat draft comes back')
+})
