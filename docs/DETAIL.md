@@ -1,6 +1,6 @@
-# xiezuo (dsh-xiezuo)
+# Xiezuo (dsh-xiezuo)
 
-Adds a **xiezuo** entry to the DSH sidebar.
+Adds a **Xiezuo** entry to the DSH sidebar.
 
 ## What it shows
 

@@ -4,7 +4,7 @@ Group chat panel for DeepSeek Harness. Configure a WPS 365 (Xiezuo / 协作) app
 follow the chats that app belongs to over the official WebSocket event
 subscription, read their messages, and send messages as the app.
 
-Open **xiezuo** in the DSH sidebar:
+Open **Xiezuo** in the DSH sidebar:
 
 - **Left** — the chats the app is in, newest message first, with last-message
   preview, time, and unread count. A search box filters the list.
@@ -24,7 +24,7 @@ dsh plugin --profile web add file:/path/to/dsh-xiezuo
 
 Or use **Plugins** > **Add plugin** in the DSH UI and choose this directory.
 Restart `dsh web` if the profile does not hot-reload; the panel appears as
-**xiezuo** in the sidebar.
+**Xiezuo** in the sidebar.
 
 ## Configure the WPS 365 app
 
