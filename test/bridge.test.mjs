@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { WebSocketServer } from 'ws'
 import { XiezuoBridge } from '../lib/bridge.js'
 import { encryptEvent, kso1Sign, signEventEnvelope } from '../lib/kso.js'
@@ -99,7 +102,27 @@ async function createHarness() {
       sendJson(200, {
         code: 0,
         data: {
-          items: [{ id: 'c1', name: '运维值班群', type: 'group', status: 'active' }],
+          items: [
+            { id: 'c1', name: '运维值班群', type: 'group', status: 'active' },
+            { id: 'c2', name: '', type: 'p2p', status: 'active' },
+          ],
+          next_page_token: '',
+        },
+      })
+      return
+    }
+    if (req.method === 'GET' && url.pathname === '/v7/chats/c2') {
+      sendJson(200, { code: 0, data: { id: 'c2', name: '', type: 'p2p' } })
+      return
+    }
+    if (req.method === 'GET' && url.pathname === '/v7/chats/c2/members') {
+      sendJson(200, {
+        code: 0,
+        data: {
+          items: [
+            { identity: { id: 'u2', type: 'user' } },
+            { identity: { id: 'sp-self', type: 'app', app_id: APP_ID } },
+          ],
           next_page_token: '',
         },
       })
@@ -127,6 +150,10 @@ async function createHarness() {
     }
     if (req.method === 'GET' && url.pathname === '/v7/users/u1') {
       sendJson(200, { code: 0, data: { user_name: '张三' } })
+      return
+    }
+    if (req.method === 'GET' && url.pathname === '/v7/users/u2') {
+      sendJson(200, { code: 0, data: { user_name: '李四' } })
       return
     }
     if (req.method === 'GET' && url.pathname === '/v7/developer/apps') {
@@ -229,15 +256,18 @@ test('bridge connects, receives events, syncs history, resolves names and quotes
       pollSec: 300,
       lookbackHours: 24,
     }),
+    dbPath: ':memory:',
   })
   try {
     const initial = bridge.configure()
     assert.equal(initial.configured, true)
     await waitFor(() => bridge.getState().connection?.connected === true)
     assert.equal(harness.getUpgradeHeaders()['x-ack-mode'], 'required')
-    await waitFor(() => bridge.getState().chats.length === 1)
-    assert.equal(bridge.getState().chats[0].name, '运维值班群')
+    await waitFor(() => bridge.getState().chats.length === 2)
+    const groupChat = bridge.getState().chats.find((chat) => chat.id === 'c1')
+    assert.equal(groupChat.name, '运维值班群')
     assert.equal(bridge.getState().status, 'online')
+    await waitFor(() => bridge.getState().chats.find((chat) => chat.id === 'c2')?.name === '李四')
 
     const eventPayload = {
       company_id: 'co',
@@ -304,4 +334,52 @@ test('bridge stays unconfigured without credentials and validates config changes
   assert.equal(state.status, 'unconfigured')
   assert.deepEqual(state.chats, [])
   bridge.dispose()
+})
+
+test('bridge persists chats and messages in the local SQLite database across restarts', async (t) => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-xiezuo-db-'))
+  const dbPath = path.join(tmpDir, 'xiezuo.db')
+  const harness = await createHarness()
+  let bridge1
+  let bridge2
+  t.after(async () => {
+    bridge1?.dispose()
+    bridge2?.dispose()
+    await harness.close()
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+  const config = {
+    appId: APP_ID,
+    appSecret: APP_SECRET,
+    wsEndpoint: harness.wsEndpoint,
+    apiBase: harness.baseUrl,
+    pollSec: 300,
+    lookbackHours: 24,
+  }
+  bridge1 = new XiezuoBridge({ getConfig: () => config, dbPath })
+  bridge1.configure()
+  await waitFor(() => bridge1.getState().connection?.connected === true)
+  await waitFor(() => bridge1.getState().chats.length === 2)
+  await waitFor(() => bridge1.getState().chats.find((chat) => chat.id === 'c2')?.name === '李四')
+  await bridge1.getMessages('c1')
+  await bridge1.sendMessage('c1', '持久化消息')
+  await waitFor(() => bridge1.store.getMessages('c1').some((message) => message.id === 'sent-1'))
+  bridge1.dispose()
+  bridge1 = null
+  assert.equal(fs.existsSync(dbPath), true, 'the sqlite file exists')
+
+  const offlineConfig = {
+    ...config,
+    wsEndpoint: 'ws://127.0.0.1:9/v7/event/ws',
+    apiBase: 'http://127.0.0.1:9',
+  }
+  bridge2 = new XiezuoBridge({ getConfig: () => offlineConfig, dbPath })
+  const restored = bridge2.configure()
+  const restoredGroup = restored.chats.find((chat) => chat.id === 'c1')
+  assert.equal(restoredGroup?.name, '运维值班群')
+  assert.equal(restored.chats.find((chat) => chat.id === 'c2')?.name, '李四')
+  const messages = bridge2.store.getMessages('c1')
+  assert.ok(messages.some((message) => message.id === 'seed-1'))
+  assert.ok(messages.some((message) => message.text === '持久化消息'))
+  assert.equal(restored.dbPath, dbPath)
 })

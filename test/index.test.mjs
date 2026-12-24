@@ -1,5 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { apply } from '../lib/index.js'
 
 function ref(value) {
@@ -89,6 +92,14 @@ async function call(host, method, body) {
 }
 
 test('host route registers, reports unconfigured state, validates and saves settings', async (t) => {
+  const previousHome = process.env.DSH_HOME
+  const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-xiezuo-home-'))
+  process.env.DSH_HOME = tmpHome
+  t.after(() => {
+    if (previousHome === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = previousHome
+    fs.rmSync(tmpHome, { recursive: true, force: true })
+  })
   const host = createHost()
   t.after(() => host.dispose())
   apply(host.ctx, host.config)
@@ -131,6 +142,7 @@ test('host route registers, reports unconfigured state, validates and saves sett
   assert.equal(host.values.pollSec, 120)
   assert.equal(host.values.lookbackHours, 12)
   assert.equal('appSecret' in saved.body, false, 'the secret is never returned to the browser')
+  assert.match(saved.body.dbPath, /plugin-data\/dsh-xiezuo\/xiezuo\.db$/)
 
   const poll = await call(host, 'POST', { op: 'poll' })
   assert.equal(poll.status, 200)

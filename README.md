@@ -67,7 +67,14 @@ so the running bridge reconnects with the new values immediately.
     do not come back over the WebSocket). History is fetched on first open
     (default 24 h) and every few seconds for the open chat.
   - `lib/store.js` keeps up to 400 messages per chat in memory and sorts chats
-    by latest activity; nothing is persisted on disk.
+    by latest activity. Chats, the recent messages and unread counts are
+    mirrored into a local SQLite database (`lib/db.js`, Node's built-in
+    `node:sqlite`) at `$DSH_HOME/plugin-data/dsh-xiezuo/xiezuo.db`
+    (default `~/.dsh/...`; override with `DSH_XIEZUO_DB`), so the panel reopens
+    with its chats and history after a DSH restart.
+  - Chats whose `name` is empty (for example a direct chat, which the platform
+    returns as an id) are titled from the chat info or, when the chat has one
+    user member, from that person's name.
   - `lib/format.js` turns text / rich_text / markdown / card / media messages
     into the readable text shown in the panel, matching the copilot bot's
     extraction rules.
@@ -84,8 +91,9 @@ so the running bridge reconnects with the new values immediately.
   place the panel saves it); it is never returned to the browser.
 - Only chats the app already belongs to are visible. A brand-new group appears
   after the next chat-list refresh (default every 300 s, or press refresh).
-- Messages are held in memory; after a DSH restart only the history loaded
-  when a chat is opened is shown.
+- The local SQLite file stores chats and the recent message window; after a
+  restart the panel shows the saved state immediately and refreshes it from
+  the platform.
 - Attachments are displayed as labels such as `[图片 name.png]`; image previews
   and file downloads are not implemented.
 - Sending is plain text (no quote/reply, no cards). Messages longer than 4500
@@ -103,7 +111,8 @@ npm test
 ```
 
 The tests cover KSO-1 signing, event encryption/signature verification and
-decryption, message text extraction, the in-memory store, a full mock
+decryption, message text extraction, the store (including local SQLite
+persistence and direct-chat title resolution), a full mock
 WebSocket + HTTP round trip (connect, event, ack, history sync, name/quote
 resolution, send), and a jsdom rendering test of the panel (setup, chat list,
 messages, composer send).

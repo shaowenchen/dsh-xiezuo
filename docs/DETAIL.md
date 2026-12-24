@@ -31,7 +31,10 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 - History is loaded over the open API on first open (24 h by default) and
   refreshed for the open chat every 3 s; bot messages, which the WebSocket
   does not return, arrive through history.
-- State is in memory: up to 400 messages per chat; nothing is written to disk
-  except the app settings saved through the profile's config editor.
+- Chats and up to 400 recent messages per chat are persisted locally in
+  SQLite (`$DSH_HOME/plugin-data/dsh-xiezuo/xiezuo.db`, or `DSH_XIEZUO_DB`).
+  App settings stay in the profile's plugin configuration.
+- A chat with an empty name (such as a direct chat) is titled from the chat
+  info or, when it has a single user member, from that person's name.
 - Sending is plain text; messages over 4500 characters are split.
 - Attachments render as labels (`[图片 name]`); no previews or downloads.
