@@ -27,7 +27,7 @@ function createHost() {
   }
   const config = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, ref(value)]))
   const disposers = []
-  let route = null
+  const routes = new Map()
   const ctx = {
     logger: { info() {}, warn() {}, debug() {}, error() {} },
     fiber: { entry: { id: 'dsh-xiezuo' } },
@@ -63,9 +63,9 @@ function createHost() {
         connection: {
           fetch: {
             register(options) {
-              route = options
+              routes.set(options.path, options)
               return () => {
-                route = null
+                routes.delete(options.path)
               }
             },
           },
@@ -77,7 +77,7 @@ function createHost() {
     ctx,
     config,
     values,
-    getRoute: () => route,
+    getRoute: (routePath = '/api/dsh.xiezuo') => routes.get(routePath),
     dispose() {
       while (disposers.length > 0) disposers.pop()()
     },
@@ -105,6 +105,7 @@ test('host route registers, reports unconfigured state, validates and saves sett
   apply(host.ctx, host.config)
   assert.ok(host.getRoute(), 'the fetch route is registered')
   assert.equal(host.getRoute().path, '/api/dsh.xiezuo')
+  assert.ok(host.getRoute('/api/dsh.xiezuo/media'), 'the media route is registered')
 
   const initial = await call(host, 'GET')
   assert.equal(initial.status, 200)
@@ -152,4 +153,9 @@ test('host route registers, reports unconfigured state, validates and saves sett
   const unknown = await call(host, 'POST', { op: 'nope' })
   assert.equal(unknown.status, 400)
   assert.match(unknown.body.error, /unknown op/)
+
+  const mediaResponse = await host
+    .getRoute('/api/dsh.xiezuo/media')
+    .fetch(new Request('http://127.0.0.1/api/dsh.xiezuo/media?key=missing'))
+  assert.equal(mediaResponse.status, 404)
 })

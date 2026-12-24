@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   cleanQuoteText,
+  extractMedia,
   extractQuoteText,
   extractText,
   normalizeAtTags,
@@ -74,4 +75,25 @@ test('previewText collapses whitespace and normalizes timestamps', () => {
   assert.equal(previewText('a\n  b\tc', 80), 'a b c')
   assert.equal(normalizeSendTime(1794559259), 1794559259000)
   assert.equal(normalizeSendTime(1794559259276), 1794559259276)
+})
+
+test('extractMedia returns storage-keyed media for images and rich text', () => {
+  assert.deepEqual(
+    extractMedia('image', { image: { name: 'a.png', storage_key: 'sk-1', type: 'image/png' } }),
+    [{ type: 'image', name: 'a.png', key: 'sk-1', mime: 'image/png' }],
+  )
+  assert.deepEqual(
+    extractMedia('rich_text', {
+      rich_text: {
+        elements: [
+          { type: 'text', text: { content: '看图 ' } },
+          { type: 'image', image_content: { name: 'b.jpg', storage_key: 'sk-2', type: 'image/jpeg' } },
+          { type: 'image', image_content: { name: 'b.jpg', storage_key: 'sk-2', type: 'image/jpeg' } },
+        ],
+      },
+    }),
+    [{ type: 'image', name: 'b.jpg', key: 'sk-2', mime: 'image/jpeg' }],
+  )
+  assert.deepEqual(extractMedia('image', {}), [])
+  assert.deepEqual(extractMedia('text', { text: { content: 'no media' } }), [])
 })

@@ -47,6 +47,10 @@ function readBody(req) {
 }
 
 async function createHarness() {
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII=',
+    'base64',
+  )
   const history = new Map()
   const calls = []
   let messageSeq = 0
@@ -72,6 +76,11 @@ async function createHarness() {
     const sendJson = (status, payload) => {
       res.writeHead(status, { 'content-type': 'application/json' })
       res.end(JSON.stringify(payload))
+    }
+    if (req.method === 'GET' && url.pathname === '/files/pic.png') {
+      res.writeHead(200, { 'content-type': 'image/png', 'content-length': String(png.length) })
+      res.end(png)
+      return
     }
     if (url.pathname === '/oauth2/token') {
       const form = new URLSearchParams(rawBody)
@@ -168,6 +177,14 @@ async function createHarness() {
     }
     if (req.method === 'GET' && url.pathname === '/v7/developer/apps') {
       sendJson(200, { code: 0, data: { items: [{ id: APP_ID, name: 'SRE 机器人' }] } })
+      return
+    }
+    if (
+      req.method === 'GET' &&
+      /^\/v7\/chats\/c1\/messages\/[^/]+\/resources\/[^/]+\/download$/.test(url.pathname)
+    ) {
+      const port = server.address().port
+      sendJson(200, { code: 0, data: { url: `http://127.0.0.1:${port}/files/pic.png` } })
       return
     }
     if (req.method === 'POST' && url.pathname === '/v7/messages/create') {
@@ -455,4 +472,66 @@ test('bridge backfills missing sender names from cached messages after restart',
     const message = bridge.store.getMessages('c1').find((item) => item.id === 'old-1')
     return message?.senderName === '张三'
   })
+})
+
+test('bridge extracts image media, downloads it locally and exposes a local URL', async (t) => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-xiezuo-img-'))
+  const dbPath = path.join(tmpDir, 'xiezuo.db')
+  const mediaDir = path.join(tmpDir, 'media')
+  const harness = await createHarness()
+  let bridge
+  t.after(async () => {
+    bridge?.dispose()
+    await harness.close()
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+  bridge = new XiezuoBridge({
+    getConfig: () => ({
+      appId: APP_ID,
+      appSecret: APP_SECRET,
+      wsEndpoint: harness.wsEndpoint,
+      apiBase: harness.baseUrl,
+      pollSec: 300,
+      lookbackHours: 24,
+    }),
+    dbPath,
+    mediaDir,
+  })
+  bridge.configure()
+  await waitFor(() => bridge.getState().connection?.connected === true)
+  const ack = await harness.pushEvent({
+    payload: {
+      company_id: 'co',
+      chat: { id: 'c1', type: 'group' },
+      sender: { id: 'u1', type: 'user' },
+      send_time: Date.now(),
+      message: {
+        id: 'img-msg-1',
+        type: 'image',
+        content: { image: { name: 'pic.png', storage_key: 'storage-1', type: 'image/png' } },
+      },
+    },
+  })
+  assert.equal(ack.code, 200)
+  await waitFor(() => bridge.mediaCache?.isDone('storage-1'))
+  const file = bridge.getMediaFile('storage-1')
+  assert.ok(file, 'media file is recorded')
+  assert.ok(fs.existsSync(file.path))
+  assert.ok(file.path.startsWith(mediaDir))
+  assert.equal(file.mime, 'image/png')
+  const loaded = await bridge.getMessages('c1')
+  const message = loaded.messages.find((item) => item.id === 'img-msg-1')
+  assert.ok(message)
+  assert.equal(message.media[0].key, 'storage-1')
+  assert.equal(message.media[0].url, '/api/dsh.xiezuo/media?key=storage-1')
+  assert.equal(message.media[0].downloaded, true)
+  bridge.dispose()
+  bridge = null
+  const db = new LocalDb(dbPath).open()
+  try {
+    const row = db.loadMedia().find((item) => item.key === 'storage-1')
+    assert.equal(row?.status, 'done')
+  } finally {
+    db.close()
+  }
 })
