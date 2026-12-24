@@ -52,7 +52,7 @@ async function createHarness() {
   const addHistory = (chatId, item) => {
     const list = history.get(chatId) ?? []
     if (!list.some((entry) => entry.id === item.id)) list.push(item)
-    list.sort((a, b) => a.send_time - b.send_time)
+    list.sort((a, b) => (a.send_time ?? a.ctime) - (b.send_time ?? b.ctime))
     history.set(chatId, list)
   }
   const now = Date.now()
@@ -60,7 +60,7 @@ async function createHarness() {
     id: 'seed-1',
     type: 'text',
     content: { text: { content: '早上好' } },
-    send_time: now - 3600_000,
+    ctime: now - 3600_000,
     sender: { id: 'sp-self', type: 'sp', app_id: APP_ID },
   })
 
@@ -133,7 +133,7 @@ async function createHarness() {
       const start = Number(url.searchParams.get('start_time')) * 1000
       const end = Number(url.searchParams.get('end_time')) * 1000
       const items = (history.get('c1') ?? []).filter(
-        (item) => item.send_time >= start && item.send_time <= end,
+        (item) => (item.send_time ?? item.ctime) >= start && (item.send_time ?? item.ctime) <= end,
       )
       sendJson(200, { code: 0, data: { items, next_page_token: '' } })
       return
@@ -180,7 +180,7 @@ async function createHarness() {
         id: `sent-${messageSeq}`,
         type: 'text',
         content: { text: { content: body.content?.text?.content ?? '' } },
-        send_time: Date.now() + messageSeq,
+        ctime: Date.now() + messageSeq,
         sender: { id: 'sp-self', type: 'sp', app_id: APP_ID },
       })
       sendJson(200, { code: 0, data: {} })
@@ -276,6 +276,9 @@ test('bridge connects, receives events, syncs history, resolves names and quotes
     const groupChat = bridge.getState().chats.find((chat) => chat.id === 'c1')
     assert.equal(groupChat.name, '运维值班群')
     assert.equal(bridge.getState().status, 'online')
+    // The background cache warmer loads recent history without opening a chat.
+    await waitFor(() => bridge.store.getMessages('c1').some((message) => message.id === 'seed-1'))
+    assert.ok(bridge.store.getMessages('c1').find((message) => message.id === 'seed-1').sendTime > 0)
     await waitFor(() => bridge.getState().chats.find((chat) => chat.id === 'c2')?.name === '李四')
 
     const singleChatAck = await harness.pushEvent({
@@ -312,7 +315,7 @@ test('bridge connects, receives events, syncs history, resolves names and quotes
       id: 'msg-event-1',
       type: 'text',
       content: { text: { content: '<at id="1">张三</at> 网关 5xx 升了' }, ref_content: { text: '' } },
-      send_time: eventPayload.send_time,
+      ctime: eventPayload.send_time,
       quote_msg_id: 'q1',
       sender: { id: 'u1', type: 'user' },
     })

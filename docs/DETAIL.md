@@ -28,9 +28,11 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 - The host bridge connects to `ws://openapi.wps.cn/v7/event/ws` by default,
   verifies and decrypts events, sends ACKs, reconnects with backoff, and
   stops reconnecting when the platform says the connection was replaced.
-- History is loaded over the open API on first open (24 h by default) and
-  refreshed for the open chat every 3 s; bot messages, which the WebSocket
-  does not return, arrive through history.
+- History is loaded over the open API (24 h default; history items use the
+  platform's `ctime`). The open chat refreshes every few seconds and a
+  background pass incrementally caches every chat after each chat-list
+  refresh (default 5 min); bot messages, which the WebSocket does not return,
+  arrive through history.
 - Chats and up to 400 recent messages per chat are persisted locally in
   SQLite (`$DSH_HOME/plugin-data/dsh-xiezuo/xiezuo.db`, or `DSH_XIEZUO_DB`).
   App settings stay in the profile's plugin configuration.

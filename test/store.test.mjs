@@ -75,3 +75,16 @@ test('sender name resolution updates stored messages', () => {
   assert.equal(store.getMessages('c1')[0].senderName, '张三')
   assert.equal(store.applySenderNames('c1', 'user:u2', '李四'), false)
 })
+
+test('a second delivery fills a missing timestamp and recomputes the chat summary', () => {
+  const store = new ChatStore({ now: () => 10_000 })
+  store.upsertChat({ id: 'c1', name: '群' })
+  store.addMessage(message({ id: 'm1', sendTime: 0, text: '旧消息' }))
+  store.addMessage(message({ id: 'm2', sendTime: 2000, text: '新消息' }))
+  assert.equal(store.chats.get('c1').lastTime, 2000)
+  store.addMessage(message({ id: 'm1', sendTime: 5000, text: '旧消息' }))
+  const list = store.getMessages('c1')
+  assert.equal(list.find((item) => item.id === 'm1').sendTime, 5000)
+  assert.equal(store.chats.get('c1').lastTime, 5000)
+  assert.equal(store.chats.get('c1').lastMessage, '旧消息')
+})

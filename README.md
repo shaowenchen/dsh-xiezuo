@@ -64,14 +64,19 @@ so the running bridge reconnects with the new values immediately.
     names.
   - `lib/bridge.js` merges two streams: WebSocket events (user messages) and
     history queries (needed for the app's own and other bot messages, which
-    do not come back over the WebSocket). History is fetched on first open
-    (default 24 h) and every few seconds for the open chat.
+    do not come back over the WebSocket). History uses the platform's `ctime`
+    field (the history API does not return `send_time`). The open chat is
+    refreshed every few seconds; after each chat-list refresh a background
+    pass incrementally caches every chat (default every 5 min) and marks
+    genuinely new messages unread.
   - `lib/store.js` keeps up to 400 messages per chat in memory and sorts chats
     by latest activity. Chats, the recent messages and unread counts are
     mirrored into a local SQLite database (`lib/db.js`, Node's built-in
     `node:sqlite`) at `$DSH_HOME/plugin-data/dsh-xiezuo/xiezuo.db`
     (default `~/.dsh/...`; override with `DSH_XIEZUO_DB`), so the panel reopens
-    with its chats and history after a DSH restart.
+    with its chats and history after a DSH restart. Resolved user/app names
+    are cached in the same database, and the cache is cleared automatically
+    when a different app id is configured.
   - Chats whose `name` is empty are titled from the chat info or, when the chat
     has one user member, from that person's name. A `single` chat (单聊) is
     always titled with the person's name: from member info, or from the name
@@ -101,8 +106,10 @@ so the running bridge reconnects with the new values immediately.
   characters are split into multiple messages.
 - History is limited to about 400 messages per chat in the panel. The open
   chat is refreshed every 3 s while the panel is visible.
-- The WebSocket is optional for reading (REST still works), but without it new
-  messages appear only through refreshes of the open chat.
+- The WebSocket is optional for reading (REST still works). Without it, the
+  open chat still refreshes every few seconds and other chats are refreshed by
+  the background pass (default every 5 minutes), so their previews/unread
+  counts are not real-time.
 
 ## Development
 
