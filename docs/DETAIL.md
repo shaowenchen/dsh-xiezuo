@@ -34,7 +34,9 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 - Chats and up to 400 recent messages per chat are persisted locally in
   SQLite (`$DSH_HOME/plugin-data/dsh-xiezuo/xiezuo.db`, or `DSH_XIEZUO_DB`).
   App settings stay in the profile's plugin configuration.
-- A chat with an empty name (such as a direct chat) is titled from the chat
-  info or, when it has a single user member, from that person's name.
+- A chat with an empty name is titled from the chat info or, when it has a
+  single user member, from that person's name. A `single` chat (单聊) is always
+  titled with the person's name (member info, or its sole user sender's name
+  when the member endpoint is unavailable).
 - Sending is plain text; messages over 4500 characters are split.
 - Attachments render as labels (`[图片 name]`); no previews or downloads.

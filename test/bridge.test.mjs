@@ -105,6 +105,7 @@ async function createHarness() {
           items: [
             { id: 'c1', name: '运维值班群', type: 'group', status: 'active' },
             { id: 'c2', name: '', type: 'p2p', status: 'active' },
+            { id: 'c3', name: '', type: 'single', status: 'active' },
           ],
           next_page_token: '',
         },
@@ -137,6 +138,10 @@ async function createHarness() {
       sendJson(200, { code: 0, data: { items, next_page_token: '' } })
       return
     }
+    if (req.method === 'GET' && url.pathname === '/v7/chats/c3/messages') {
+      sendJson(200, { code: 0, data: { items: [], next_page_token: '' } })
+      return
+    }
     if (req.method === 'GET' && url.pathname === '/v7/chats/c1/messages/q1') {
       sendJson(200, {
         code: 0,
@@ -154,6 +159,10 @@ async function createHarness() {
     }
     if (req.method === 'GET' && url.pathname === '/v7/users/u2') {
       sendJson(200, { code: 0, data: { user_name: '李四' } })
+      return
+    }
+    if (req.method === 'GET' && url.pathname === '/v7/users/u3') {
+      sendJson(200, { code: 0, data: { user_name: '王五' } })
       return
     }
     if (req.method === 'GET' && url.pathname === '/v7/developer/apps') {
@@ -263,11 +272,27 @@ test('bridge connects, receives events, syncs history, resolves names and quotes
     assert.equal(initial.configured, true)
     await waitFor(() => bridge.getState().connection?.connected === true)
     assert.equal(harness.getUpgradeHeaders()['x-ack-mode'], 'required')
-    await waitFor(() => bridge.getState().chats.length === 2)
+    await waitFor(() => bridge.getState().chats.length === 3)
     const groupChat = bridge.getState().chats.find((chat) => chat.id === 'c1')
     assert.equal(groupChat.name, '运维值班群')
     assert.equal(bridge.getState().status, 'online')
     await waitFor(() => bridge.getState().chats.find((chat) => chat.id === 'c2')?.name === '李四')
+
+    const singleChatAck = await harness.pushEvent({
+      payload: {
+        company_id: 'co',
+        chat: { id: 'c3', type: 'single' },
+        sender: { id: 'u3', type: 'user' },
+        send_time: Date.now(),
+        message: {
+          id: 'single-msg-1',
+          type: 'text',
+          content: { text: { content: '你好' } },
+        },
+      },
+    })
+    assert.equal(singleChatAck.code, 200)
+    await waitFor(() => bridge.getState().chats.find((chat) => chat.id === 'c3')?.name === '王五')
 
     const eventPayload = {
       company_id: 'co',
@@ -359,7 +384,7 @@ test('bridge persists chats and messages in the local SQLite database across res
   bridge1 = new XiezuoBridge({ getConfig: () => config, dbPath })
   bridge1.configure()
   await waitFor(() => bridge1.getState().connection?.connected === true)
-  await waitFor(() => bridge1.getState().chats.length === 2)
+  await waitFor(() => bridge1.getState().chats.length === 3)
   await waitFor(() => bridge1.getState().chats.find((chat) => chat.id === 'c2')?.name === '李四')
   await bridge1.getMessages('c1')
   await bridge1.sendMessage('c1', '持久化消息')

@@ -72,9 +72,10 @@ so the running bridge reconnects with the new values immediately.
     `node:sqlite`) at `$DSH_HOME/plugin-data/dsh-xiezuo/xiezuo.db`
     (default `~/.dsh/...`; override with `DSH_XIEZUO_DB`), so the panel reopens
     with its chats and history after a DSH restart.
-  - Chats whose `name` is empty (for example a direct chat, which the platform
-    returns as an id) are titled from the chat info or, when the chat has one
-    user member, from that person's name.
+  - Chats whose `name` is empty are titled from the chat info or, when the chat
+    has one user member, from that person's name. A `single` chat (单聊) is
+    always titled with the person's name: from member info, or from the name
+    of its sole user sender when the member endpoint is unavailable.
   - `lib/format.js` turns text / rich_text / markdown / card / media messages
     into the readable text shown in the panel, matching the copilot bot's
     extraction rules.
