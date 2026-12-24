@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { WebSocketServer } from 'ws'
 import { XiezuoBridge } from '../lib/bridge.js'
+import { LocalDb } from '../lib/db.js'
 import { encryptEvent, kso1Sign, signEventEnvelope } from '../lib/kso.js'
 
 const APP_ID = 'app1'
@@ -410,4 +411,48 @@ test('bridge persists chats and messages in the local SQLite database across res
   assert.ok(messages.some((message) => message.id === 'seed-1'))
   assert.ok(messages.some((message) => message.text === '持久化消息'))
   assert.equal(restored.dbPath, dbPath)
+})
+
+test('bridge backfills missing sender names from cached messages after restart', async (t) => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-xiezuo-names-'))
+  const dbPath = path.join(tmpDir, 'xiezuo.db')
+  const seed = new LocalDb(dbPath).open()
+  seed.setMeta('app_id', APP_ID)
+  seed.saveChat({ id: 'c1', name: '运维值班群', type: 'group', lastMessage: '旧消息', lastTime: Date.now() - 100000, unread: 0, order: 0 })
+  seed.saveMessage({
+    chatId: 'c1',
+    id: 'old-1',
+    senderId: 'u1',
+    senderType: 'user',
+    senderName: '',
+    type: 'text',
+    text: '旧消息',
+    sendTime: Date.now() - 100000,
+    source: 'history',
+  })
+  seed.close()
+  const harness = await createHarness()
+  let bridge
+  t.after(async () => {
+    bridge?.dispose()
+    await harness.close()
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+  bridge = new XiezuoBridge({
+    getConfig: () => ({
+      appId: APP_ID,
+      appSecret: APP_SECRET,
+      wsEndpoint: harness.wsEndpoint,
+      apiBase: harness.baseUrl,
+      pollSec: 300,
+      lookbackHours: 24,
+    }),
+    dbPath,
+  })
+  const state = bridge.configure()
+  assert.equal(state.chats.find((chat) => chat.id === 'c1')?.lastMessage, '旧消息')
+  await waitFor(() => {
+    const message = bridge.store.getMessages('c1').find((item) => item.id === 'old-1')
+    return message?.senderName === '张三'
+  })
 })
