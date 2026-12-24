@@ -1,0 +1,143 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { apply } from '../lib/index.js'
+
+function ref(value) {
+  return {
+    get() {
+      return value
+    },
+    set(next) {
+      value = next
+    },
+  }
+}
+
+function createHost() {
+  const values = {
+    appId: '',
+    appSecret: '',
+    wsEndpoint: 'ws://127.0.0.1:9/v7/event/ws',
+    apiBase: 'http://127.0.0.1:9',
+    pollSec: 300,
+    lookbackHours: 24,
+  }
+  const config = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, ref(value)]))
+  const disposers = []
+  let route = null
+  const ctx = {
+    logger: { info() {}, warn() {}, debug() {}, error() {} },
+    fiber: { entry: { id: 'dsh-xiezuo' } },
+    get(name) {
+      if (name === 'configEditor') {
+        return {
+          async edit(_entry, updater) {
+            const next = updater({ ...values })
+            for (const key of Object.keys(values)) {
+              if (key in next) {
+                values[key] = next[key]
+                config[key].set(next[key])
+              }
+            }
+            return next
+          },
+        }
+      }
+      return undefined
+    },
+    effect(callback) {
+      const dispose = callback()
+      if (typeof dispose === 'function') disposers.push(dispose)
+      return dispose
+    },
+    inject(_services, callback) {
+      callback({
+        effect(cb) {
+          const dispose = cb()
+          if (typeof dispose === 'function') disposers.push(dispose)
+          return dispose
+        },
+        connection: {
+          fetch: {
+            register(options) {
+              route = options
+              return () => {
+                route = null
+              }
+            },
+          },
+        },
+      })
+    },
+  }
+  return {
+    ctx,
+    config,
+    values,
+    getRoute: () => route,
+    dispose() {
+      while (disposers.length > 0) disposers.pop()()
+    },
+  }
+}
+
+async function call(host, method, body) {
+  const init = { method, headers: { 'content-type': 'application/json' } }
+  if (body !== undefined) init.body = JSON.stringify(body)
+  const response = await host.getRoute().fetch(new Request('http://127.0.0.1/api/dsh.xiezuo', init))
+  return { status: response.status, body: await response.json() }
+}
+
+test('host route registers, reports unconfigured state, validates and saves settings', async (t) => {
+  const host = createHost()
+  t.after(() => host.dispose())
+  apply(host.ctx, host.config)
+  assert.ok(host.getRoute(), 'the fetch route is registered')
+  assert.equal(host.getRoute().path, '/api/dsh.xiezuo')
+
+  const initial = await call(host, 'GET')
+  assert.equal(initial.status, 200)
+  assert.equal(initial.body.ok, true)
+  assert.equal(initial.body.configured, false)
+  assert.equal(initial.body.status, 'unconfigured')
+
+  const noSecret = await call(host, 'POST', { op: 'save', appId: 'app1' })
+  assert.equal(noSecret.status, 400)
+  assert.match(noSecret.body.error, /secret/i)
+
+  const badWs = await call(host, 'POST', {
+    op: 'save',
+    appId: 'app1',
+    appSecret: 'secret-1',
+    wsEndpoint: 'http://not-a-websocket',
+  })
+  assert.equal(badWs.status, 400)
+  assert.match(badWs.body.error, /ws:\/\//)
+
+  const saved = await call(host, 'POST', {
+    op: 'save',
+    appId: 'app1',
+    appSecret: 'secret-1',
+    wsEndpoint: 'ws://127.0.0.1:9/v7/event/ws',
+    apiBase: 'http://127.0.0.1:9',
+    pollSec: 120,
+    lookbackHours: 12,
+  })
+  assert.equal(saved.status, 200)
+  assert.equal(saved.body.ok, true)
+  assert.equal(saved.body.configured, true)
+  assert.equal(saved.body.appId, 'app1')
+  assert.equal(host.values.appSecret, 'secret-1')
+  assert.equal(host.values.pollSec, 120)
+  assert.equal(host.values.lookbackHours, 12)
+  assert.equal('appSecret' in saved.body, false, 'the secret is never returned to the browser')
+
+  const poll = await call(host, 'POST', { op: 'poll' })
+  assert.equal(poll.status, 200)
+  assert.equal(poll.body.ok, true)
+  assert.deepEqual(poll.body.messages, [])
+
+  const unknown = await call(host, 'POST', { op: 'nope' })
+  assert.equal(unknown.status, 400)
+  assert.match(unknown.body.error, /unknown op/)
+})
