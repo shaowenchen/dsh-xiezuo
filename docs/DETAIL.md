@@ -1,0 +1,37 @@
+# Group chats (dsh-xiezuo)
+
+Adds a **Group chats** (群聊) entry to the DSH sidebar.
+
+## What it shows
+
+- Left: every chat the configured WPS 365 (Xiezuo) app belongs to, sorted by
+  latest message, with last-message preview, time, unread count, and search.
+- Right: the selected chat's messages with sender names, times, quoted text
+  and media labels, plus a composer that sends as the app. Enter sends,
+  Shift+Enter inserts a newline.
+- App settings: app id, app secret, event WebSocket endpoint, API base URL,
+  chat-list refresh interval, history lookback, connection status, and
+  reconnect/refresh actions.
+
+## Requirements
+
+- A WPS 365 open-platform app with the **long connection (WebSocket)** event
+  transport enabled.
+- Event subscription: `kso.app_chat_all_message` (all messages in chats the
+  app is in) or `kso.app_chat.message` (@-mentions only).
+- Permission `kso.chat_message.readwrite`; directory read permission for
+  user/app names.
+- The app bot added to the groups to follow.
+
+## Behaviour and limits
+
+- The host bridge connects to `ws://openapi.wps.cn/v7/event/ws` by default,
+  verifies and decrypts events, sends ACKs, reconnects with backoff, and
+  stops reconnecting when the platform says the connection was replaced.
+- History is loaded over the open API on first open (24 h by default) and
+  refreshed for the open chat every 3 s; bot messages, which the WebSocket
+  does not return, arrive through history.
+- State is in memory: up to 400 messages per chat; nothing is written to disk
+  except the app settings saved through the profile's config editor.
+- Sending is plain text; messages over 4500 characters are split.
+- Attachments render as labels (`[图片 name]`); no previews or downloads.

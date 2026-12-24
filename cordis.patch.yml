@@ -1,0 +1,21 @@
+# Bundle patch layer for dsh-xiezuo.
+#
+# Inserts one Host row that:
+# - connects to the WPS 365 (Xiezuo) event WebSocket with the configured app
+# - lists the chats the app belongs to and loads their history over the open API
+# - sends messages as the app into a chat
+# - serves the authenticated `/api/dsh.xiezuo` route for the sidebar panel
+#
+# The `dsh.client` declaration in package.json loads the "群聊" (Chats) sidebar
+# panel from ./lib/client.js. App credentials and endpoints are edited from the
+# panel and saved through the profile config editor.
+- insert:
+    - id: dsh-xiezuo
+      name: dsh-xiezuo
+      config:
+        appId: ''
+        appSecret: ''
+        wsEndpoint: 'ws://openapi.wps.cn/v7/event/ws'
+        apiBase: 'https://openapi.wps.cn'
+        pollSec: 300
+        lookbackHours: 24

@@ -1,0 +1,316 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import { JSDOM } from 'jsdom'
+
+const require = createRequire(import.meta.url)
+const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+  url: 'http://127.0.0.1:3080/',
+  pretendToBeVisual: true,
+})
+globalThis.window = dom.window
+globalThis.document = dom.window.document
+globalThis.HTMLElement = dom.window.HTMLElement
+globalThis.Node = dom.window.Node
+globalThis.Event = dom.window.Event
+globalThis.MouseEvent = dom.window.MouseEvent
+globalThis.KeyboardEvent = dom.window.KeyboardEvent
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+const React = require('react')
+const ReactDOMClient = require('react-dom/client')
+const act = React.act
+
+const clientSource = readFileSync(fileURLToPath(new URL('../lib/client.js', import.meta.url)), 'utf8')
+let registration = null
+dom.window.__ModuleLoader__ = {
+  load(value) {
+    registration = value
+  },
+}
+new Function('window', clientSource)(dom.window)
+assert.ok(registration, 'the client bundle registers a module factory')
+const plugin = registration.factory((specifier) => {
+  if (specifier === 'react') return React
+  return require(specifier)
+})
+
+function makeHost() {
+  const registrations = []
+  const locales = new Map()
+  const disposers = []
+  const ctx = {
+    get() {
+      return undefined
+    },
+    effect(callback) {
+      const dispose = callback()
+      if (typeof dispose === 'function') disposers.push(dispose)
+      return dispose
+    },
+    locale: {
+      register(namespace, dictionaries) {
+        locales.set(namespace, dictionaries)
+        return () => {}
+      },
+      bind(namespace) {
+        return (key) => locales.get(namespace)?.zh?.[key] ?? key
+      },
+    },
+    slots: {
+      inject(_name, callback) {
+        return callback()
+      },
+      register(options, component) {
+        registrations.push({ options, component })
+        return () => {}
+      },
+    },
+  }
+  return {
+    ctx,
+    registrations,
+    locales,
+    dispose() {
+      while (disposers.length > 0) disposers.pop()()
+    },
+  }
+}
+
+async function flush() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 25))
+  })
+}
+
+function makeState(overrides = {}) {
+  return {
+    ok: true,
+    configured: true,
+    status: 'online',
+    appId: 'app1',
+    apiBase: 'https://openapi.wps.cn',
+    wsEndpoint: 'ws://openapi.wps.cn/v7/event/ws',
+    pollSec: 300,
+    lookbackHours: 24,
+    connection: {
+      connected: true,
+      connectedSince: 1000,
+      eventsReceived: 2,
+      eventsFailed: 0,
+      lastEventAt: 1000,
+      lastError: '',
+      reconnects: 0,
+    },
+    chats: [
+      {
+        id: 'c1',
+        name: '运维值班群',
+        type: 'group',
+        lastMessage: '网关 5xx 升了',
+        lastTime: 1000,
+        unread: 0,
+      },
+    ],
+    activeChatId: '',
+    lastChatRefreshAt: 1000,
+    lastError: '',
+    serverTime: 2000,
+    ...overrides,
+  }
+}
+
+function makeMessages() {
+  return [
+    {
+      id: 'm1',
+      chatId: 'c1',
+      senderId: 'u1',
+      senderType: 'user',
+      senderName: '张三',
+      type: 'text',
+      text: '网关 5xx 升了',
+      sendTime: Date.now() - 60000,
+      quoteText: '',
+      self: false,
+      pending: false,
+    },
+  ]
+}
+
+function setupFetch(initialState) {
+  const calls = []
+  const originalFetch = globalThis.fetch
+  let currentState = initialState
+  let messages = makeMessages()
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url, init })
+    const method = init.method ?? 'GET'
+    const respond = (payload) => ({
+      ok: true,
+      status: 200,
+      json: async () => payload,
+    })
+    if (method === 'GET') return respond(currentState)
+    const body = JSON.parse(init.body || '{}')
+    if (body.op === 'poll') {
+      return respond({
+        ...currentState,
+        ...(body.chatId ? { messages, chat: currentState.chats[0] } : { messages: [] }),
+      })
+    }
+    if (body.op === 'send') {
+      const sent = {
+        id: `pending:${messages.length + 1}`,
+        chatId: body.chatId,
+        senderId: 'self',
+        senderType: 'app',
+        senderName: '',
+        text: body.text,
+        sendTime: Date.now(),
+        self: true,
+        pending: false,
+        local: true,
+      }
+      messages = [...messages, sent]
+      return respond({ ok: true, sent: 1, messages, state: currentState })
+    }
+    if (body.op === 'refresh' || body.op === 'reconnect' || body.op === 'read' || body.op === 'active') {
+      return respond(currentState)
+    }
+    if (body.op === 'save') {
+      const fresh = makeState()
+      currentState = {
+        ...currentState,
+        configured: true,
+        status: 'online',
+        appId: body.appId || currentState.appId,
+        connection: fresh.connection,
+        chats: currentState.chats.length > 0 ? currentState.chats : fresh.chats,
+      }
+      return respond(currentState)
+    }
+    return respond({ ok: false, error: `unknown op ${body.op}` })
+  }
+  return {
+    calls,
+    restore() {
+      globalThis.fetch = originalFetch
+    },
+    setState(next) {
+      currentState = next
+    },
+  }
+}
+
+async function renderPanel(initialState, t) {
+  const host = makeHost()
+  plugin.apply(host.ctx)
+  const main = host.registrations.find((entry) => entry.options.name === 'main')
+  assert.ok(main, 'main panel is registered')
+  const sidebar = host.registrations.find((entry) => entry.options.name === 'sidebar.panellist')
+  assert.ok(sidebar, 'sidebar entry is registered')
+  assert.equal(sidebar.options.id, 'xiezuo')
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = ReactDOMClient.createRoot(container)
+  const tFn = host.ctx.locale.bind('dshXiezuo')
+  await act(async () => {
+    root.render(React.createElement(main.component, { t: tFn, onBack: () => {} }))
+  })
+  await flush()
+  await flush()
+  return {
+    host,
+    container,
+    root,
+    t: tFn,
+    async unmount() {
+      await act(async () => root.unmount())
+      container.remove()
+      host.dispose()
+    },
+  }
+}
+
+test('panel lists chats, shows messages and sends from the composer', async (t) => {
+  const host = setupFetch(makeState())
+  const rendered = await renderPanel(makeState(), null)
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+  assert.match(rendered.container.textContent, /运维值班群/)
+  assert.match(rendered.container.textContent, /网关 5xx 升了/)
+  assert.match(rendered.container.textContent, /已连接/)
+
+  const textarea = rendered.container.querySelector('.dxz-textarea')
+  assert.ok(textarea, 'composer textarea is present')
+  const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value').set
+  await act(async () => {
+    setter.call(textarea, '请检查网关')
+    textarea.dispatchEvent(new dom.window.Event('input', { bubbles: true }))
+  })
+  const sendButton = [...rendered.container.querySelectorAll('button')].find((button) =>
+    button.textContent.includes('发送'),
+  )
+  assert.ok(sendButton, 'send button is present')
+  await act(async () => {
+    sendButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+  })
+  await flush()
+  const sendCall = host.calls.find((call) => {
+    if (call.init?.method !== 'POST') return false
+    try {
+      const body = JSON.parse(call.init.body)
+      return body.op === 'send' && body.text === '请检查网关' && body.chatId === 'c1'
+    } catch {
+      return false
+    }
+  })
+  assert.ok(sendCall, 'send request reached the host route')
+  await flush()
+  assert.match(rendered.container.textContent, /请检查网关/)
+})
+
+test('unconfigured panel shows the setup form and saves credentials', async (t) => {
+  const initial = makeState({ configured: false, status: 'unconfigured', appId: '', connection: null, chats: [] })
+  const host = setupFetch(initial)
+  const rendered = await renderPanel(initial, null)
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  assert.match(rendered.container.textContent, /连接 WPS 协作群聊/)
+  const input = rendered.container.querySelector('#dxz-app-id')
+  assert.ok(input, 'app id input is present')
+  const secret = rendered.container.querySelector('#dxz-app-secret')
+  assert.ok(secret, 'app secret input is present')
+  const descriptor = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set
+  await act(async () => {
+    descriptor.call(input, 'app1')
+    input.dispatchEvent(new dom.window.Event('input', { bubbles: true }))
+    descriptor.call(secret, 'secret-1')
+    secret.dispatchEvent(new dom.window.Event('input', { bubbles: true }))
+  })
+  const form = rendered.container.querySelector('form')
+  await act(async () => {
+    form.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }))
+  })
+  await flush()
+  const saveCall = host.calls.find((call) => {
+    if (call.init?.method !== 'POST') return false
+    try {
+      const body = JSON.parse(call.init.body)
+      return body.op === 'save' && body.appId === 'app1' && body.appSecret === 'secret-1'
+    } catch {
+      return false
+    }
+  })
+  assert.ok(saveCall, 'save request carries the app credentials')
+  await flush()
+  assert.match(rendered.container.textContent, /运维值班群/)
+})

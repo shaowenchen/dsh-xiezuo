@@ -1,0 +1,307 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import http from 'node:http'
+import { WebSocketServer } from 'ws'
+import { XiezuoBridge } from '../lib/bridge.js'
+import { encryptEvent, kso1Sign, signEventEnvelope } from '../lib/kso.js'
+
+const APP_ID = 'app1'
+const APP_SECRET = 'secret-1'
+const TOKEN = 'token-1'
+const NONCE = '1234567890abcdef'
+
+function waitFor(check, { timeout = 4000, interval = 25 } = {}) {
+  return new Promise((resolve, reject) => {
+    const started = Date.now()
+    const timer = setInterval(() => {
+      let value
+      try {
+        value = check()
+      } catch (error) {
+        clearInterval(timer)
+        reject(error)
+        return
+      }
+      if (value) {
+        clearInterval(timer)
+        resolve(value)
+      } else if (Date.now() - started > timeout) {
+        clearInterval(timer)
+        reject(new Error('timed out waiting for condition'))
+      }
+    }, interval)
+  })
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    req.on('data', (chunk) => chunks.push(chunk))
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+    req.on('error', reject)
+  })
+}
+
+async function createHarness() {
+  const history = new Map()
+  const calls = []
+  let messageSeq = 0
+  const addHistory = (chatId, item) => {
+    const list = history.get(chatId) ?? []
+    if (!list.some((entry) => entry.id === item.id)) list.push(item)
+    list.sort((a, b) => a.send_time - b.send_time)
+    history.set(chatId, list)
+  }
+  const now = Date.now()
+  addHistory('c1', {
+    id: 'seed-1',
+    type: 'text',
+    content: { text: { content: '早上好' } },
+    send_time: now - 3600_000,
+    sender: { id: 'sp-self', type: 'sp', app_id: APP_ID },
+  })
+
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1')
+    const rawBody = await readBody(req)
+    calls.push({ method: req.method, path: url.pathname, query: url.search, body: rawBody })
+    const sendJson = (status, payload) => {
+      res.writeHead(status, { 'content-type': 'application/json' })
+      res.end(JSON.stringify(payload))
+    }
+    if (url.pathname === '/oauth2/token') {
+      const form = new URLSearchParams(rawBody)
+      if (form.get('client_id') !== APP_ID || form.get('client_secret') !== APP_SECRET) {
+        sendJson(400, { code: 400, msg: 'bad credentials' })
+        return
+      }
+      sendJson(200, { access_token: TOKEN, expires_in: 7200 })
+      return
+    }
+    // Verify the KSO-1 request signature on every open API call.
+    const expected = kso1Sign({
+      appId: APP_ID,
+      appSecret: APP_SECRET,
+      method: req.method,
+      requestURI: `${url.pathname}${url.search}`,
+      contentType: req.headers['content-type'] ?? '',
+      body: rawBody,
+      date: req.headers['x-kso-date'],
+    })
+    if (
+      req.headers.authorization !== `Bearer ${TOKEN}` ||
+      req.headers['x-kso-authorization'] !== expected.authorization
+    ) {
+      sendJson(400, { code: 400, msg: 'signature or token mismatch' })
+      return
+    }
+    if (req.method === 'GET' && url.pathname === '/v7/chats') {
+      sendJson(200, {
+        code: 0,
+        data: {
+          items: [{ id: 'c1', name: '运维值班群', type: 'group', status: 'active' }],
+          next_page_token: '',
+        },
+      })
+      return
+    }
+    if (req.method === 'GET' && url.pathname === '/v7/chats/c1/messages') {
+      const start = Number(url.searchParams.get('start_time')) * 1000
+      const end = Number(url.searchParams.get('end_time')) * 1000
+      const items = (history.get('c1') ?? []).filter(
+        (item) => item.send_time >= start && item.send_time <= end,
+      )
+      sendJson(200, { code: 0, data: { items, next_page_token: '' } })
+      return
+    }
+    if (req.method === 'GET' && url.pathname === '/v7/chats/c1/messages/q1') {
+      sendJson(200, {
+        code: 0,
+        data: {
+          type: 'text',
+          content: { text: { content: '被引用的话' } },
+          sender: { id: 'u1', type: 'user' },
+        },
+      })
+      return
+    }
+    if (req.method === 'GET' && url.pathname === '/v7/users/u1') {
+      sendJson(200, { code: 0, data: { user_name: '张三' } })
+      return
+    }
+    if (req.method === 'GET' && url.pathname === '/v7/developer/apps') {
+      sendJson(200, { code: 0, data: { items: [{ id: APP_ID, name: 'SRE 机器人' }] } })
+      return
+    }
+    if (req.method === 'POST' && url.pathname === '/v7/messages/create') {
+      const body = JSON.parse(rawBody)
+      if (body.receiver?.receiver_id !== 'c1' || body.receiver?.type !== 'chat') {
+        sendJson(400, { code: 400, msg: 'bad receiver' })
+        return
+      }
+      messageSeq += 1
+      addHistory('c1', {
+        id: `sent-${messageSeq}`,
+        type: 'text',
+        content: { text: { content: body.content?.text?.content ?? '' } },
+        send_time: Date.now() + messageSeq,
+        sender: { id: 'sp-self', type: 'sp', app_id: APP_ID },
+      })
+      sendJson(200, { code: 0, data: {} })
+      return
+    }
+    sendJson(404, { code: 404, msg: 'not found' })
+  })
+
+  const wss = new WebSocketServer({ noServer: true })
+  let socket = null
+  let upgradeHeaders = null
+  const ackWaiters = []
+  server.on('upgrade', (req, sock, head) => {
+    upgradeHeaders = req.headers
+    if (!req.headers['x-kso-authorization'] || req.headers['x-ack-mode'] !== 'required') {
+      sock.destroy()
+      return
+    }
+    wss.handleUpgrade(req, sock, head, (ws) => {
+      socket = ws
+      ws.on('message', (data) => {
+        const message = JSON.parse(String(data))
+        if (message.type === 'ack') {
+          while (ackWaiters.length > 0) ackWaiters.shift()(message)
+        }
+      })
+    })
+  })
+
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const port = server.address().port
+  const baseUrl = `http://127.0.0.1:${port}`
+
+  function pushEvent({ topic = 'kso.app_chat_all_message', operation = 'create', payload }) {
+    const time = Math.floor(Date.now() / 1000)
+    const data = typeof payload === 'string' ? payload : JSON.stringify(payload)
+    const encryptedData = encryptEvent({ appSecret: APP_SECRET, payload: data, nonce: NONCE })
+    const signature = signEventEnvelope({
+      appId: APP_ID,
+      appSecret: APP_SECRET,
+      topic,
+      nonce: NONCE,
+      time,
+      encryptedData,
+    })
+    const ack = new Promise((resolve) => ackWaiters.push(resolve))
+    socket.send(JSON.stringify({ topic, operation, time, nonce: NONCE, signature, encrypted_data: encryptedData }))
+    return ack
+  }
+
+  return {
+    server,
+    wss,
+    calls,
+    history,
+    addHistory,
+    baseUrl,
+    wsEndpoint: `ws://127.0.0.1:${port}/v7/event/ws`,
+    pushEvent,
+    getSocket: () => socket,
+    getUpgradeHeaders: () => upgradeHeaders,
+    close: async () => {
+      try {
+        socket?.terminate()
+      } catch {
+        /* ignore */
+      }
+      await new Promise((resolve) => wss.close(resolve))
+      await new Promise((resolve) => server.close(resolve))
+    },
+  }
+}
+
+test('bridge connects, receives events, syncs history, resolves names and quotes, and sends', async () => {
+  const harness = await createHarness()
+  const bridge = new XiezuoBridge({
+    getConfig: () => ({
+      appId: APP_ID,
+      appSecret: APP_SECRET,
+      wsEndpoint: harness.wsEndpoint,
+      apiBase: harness.baseUrl,
+      pollSec: 300,
+      lookbackHours: 24,
+    }),
+  })
+  try {
+    const initial = bridge.configure()
+    assert.equal(initial.configured, true)
+    await waitFor(() => bridge.getState().connection?.connected === true)
+    assert.equal(harness.getUpgradeHeaders()['x-ack-mode'], 'required')
+    await waitFor(() => bridge.getState().chats.length === 1)
+    assert.equal(bridge.getState().chats[0].name, '运维值班群')
+    assert.equal(bridge.getState().status, 'online')
+
+    const eventPayload = {
+      company_id: 'co',
+      chat: { id: 'c1', type: 'group' },
+      sender: { id: 'u1', type: 'user' },
+      send_time: Date.now(),
+      message: {
+        id: 'msg-event-1',
+        type: 'text',
+        content: { text: { content: '<at id="1">张三</at> 网关 5xx 升了' } },
+        quote_msg_id: 'q1',
+      },
+    }
+    const ack = await harness.pushEvent({ payload: eventPayload })
+    assert.equal(ack.code, 200)
+    harness.addHistory('c1', {
+      id: 'msg-event-1',
+      type: 'text',
+      content: { text: { content: '<at id="1">张三</at> 网关 5xx 升了' }, ref_content: { text: '' } },
+      send_time: eventPayload.send_time,
+      quote_msg_id: 'q1',
+      sender: { id: 'u1', type: 'user' },
+    })
+
+    const loaded = await bridge.getMessages('c1')
+    assert.equal(loaded.ok, true)
+    const texts = loaded.messages.map((item) => item.text)
+    assert.ok(texts.includes('@张三 网关 5xx 升了'))
+    assert.ok(texts.includes('早上好'))
+    assert.equal(loaded.messages.filter((item) => item.id === 'msg-event-1').length, 1)
+    const botSeed = loaded.messages.find((item) => item.id === 'seed-1')
+    assert.equal(botSeed.self, true)
+
+    await waitFor(() => {
+      const message = bridge.store.getMessages('c1').find((item) => item.id === 'msg-event-1')
+      return message?.senderName === '张三' && message?.quoteText === '被引用的话'
+    })
+
+    const sent = await bridge.sendMessage('c1', '请检查网关')
+    assert.equal(sent.ok, true)
+    assert.equal(sent.sent, 1)
+    const createCall = harness.calls.find((call) => call.path === '/v7/messages/create')
+    assert.ok(createCall)
+    assert.equal(JSON.parse(createCall.body).content.text.content, '请检查网关')
+    await waitFor(() => {
+      const list = bridge.store.getMessages('c1')
+      return list.length > 0 && list.every((item) => !item.pending) && list.some((item) => item.id === 'sent-1')
+    })
+    const afterSend = bridge.store.getMessages('c1')
+    const sends = afterSend.filter((item) => item.text === '请检查网关')
+    assert.equal(sends.length, 1)
+    assert.equal(sends[0].self, true)
+    assert.equal(sends[0].id, 'sent-1')
+  } finally {
+    bridge.dispose()
+    await harness.close()
+  }
+})
+
+test('bridge stays unconfigured without credentials and validates config changes', () => {
+  const bridge = new XiezuoBridge({ getConfig: () => ({ appId: '', appSecret: '' }) })
+  const state = bridge.configure()
+  assert.equal(state.configured, false)
+  assert.equal(state.status, 'unconfigured')
+  assert.deepEqual(state.chats, [])
+  bridge.dispose()
+})

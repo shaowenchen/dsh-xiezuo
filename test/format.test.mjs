@@ -1,0 +1,77 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  cleanQuoteText,
+  extractQuoteText,
+  extractText,
+  normalizeAtTags,
+  normalizeSendTime,
+  previewText,
+} from '../lib/format.js'
+
+test('text message keeps its content and restores at tags', () => {
+  const raw = extractText('text', { text: { content: '<at id="1">张三</at> 查一下 5xx' } })
+  assert.equal(normalizeAtTags(raw), '@张三 查一下 5xx')
+})
+
+test('rich_text joins text, mentions, images and nested elements', () => {
+  const text = extractText('rich_text', {
+    rich_text: {
+      elements: [
+        { type: 'text', text: { content: 'hi ' } },
+        { type: 'mention', mention_content: { identity: { name: '张三' } } },
+        { type: 'image', image_content: { name: 'a.png' } },
+        { type: 'text_content', elements: [{ type: 'text', text_content: { content: ' tail' } }] },
+      ],
+    },
+  })
+  assert.equal(text, 'hi @张三[图片 a.png] tail')
+})
+
+test('markdown strips bold markers and card i18n structure is decoded', () => {
+  assert.equal(extractText('markdown', { markdown: { content: '**告警** 环境' } }), '告警 环境')
+  const card = extractText('card', {
+    card: {
+      i18n_items: [
+        {
+          key: 'zh-CN',
+          value: {
+            header: {
+              title: { text: { content: '模型限流告警' } },
+              subtitle: { text: { content: 'doubao' } },
+            },
+            elements: [{ text: { tag: 'text', text: { content: '**环境：** 国内' } } }],
+          },
+        },
+      ],
+    },
+  })
+  assert.equal(card, '【卡片】模型限流告警 — doubao — 环境： 国内')
+})
+
+test('media types get Chinese labels and never empty text', () => {
+  assert.equal(extractText('image', { image: { name: 'IMG_1.PNG' } }), '[图片 IMG_1.PNG]')
+  assert.equal(extractText('image', {}), '[图片]')
+  assert.equal(extractText('sticker', {}), '[表情]')
+  assert.equal(extractText('mystery', {}), '[mystery]')
+  assert.equal(extractText('text', {}), '[text]')
+  assert.equal(extractText('', {}), '[消息]')
+})
+
+test('quoted text drops ATMS and 标题 residue lines', () => {
+  assert.equal(
+    cleanQuoteText('ATMS 埋点\n标题 残留\n第一行\n\n第二行'),
+    '第一行\n第二行',
+  )
+  assert.equal(
+    extractQuoteText({ ref_content: { text: '<at id="1">李四</at> 原话' } }),
+    '@李四 原话',
+  )
+  assert.equal(extractQuoteText({}), '')
+})
+
+test('previewText collapses whitespace and normalizes timestamps', () => {
+  assert.equal(previewText('a\n  b\tc', 80), 'a b c')
+  assert.equal(normalizeSendTime(1794559259), 1794559259000)
+  assert.equal(normalizeSendTime(1794559259276), 1794559259276)
+})

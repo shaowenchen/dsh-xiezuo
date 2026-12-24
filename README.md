@@ -1,0 +1,113 @@
+# dsh-xiezuo
+
+Group chat panel for DeepSeek Harness. Configure a WPS 365 (Xiezuo / 协作) app,
+follow the chats that app belongs to over the official WebSocket event
+subscription, read their messages, and send messages as the app.
+
+Open **群聊** in the DSH sidebar:
+
+- **Left** — the chats the app is in, newest message first, with last-message
+  preview, time, and unread count. A search box filters the list.
+- **Right** — the selected chat's messages (sender name, time, quoted text,
+  media labels) and a composer that posts into the chat as the app.
+- **App settings** (gear icon) — app id, app secret, event WebSocket endpoint,
+  Open API base URL, refresh interval, and history lookback, plus live
+  connection status and a reconnect button.
+
+## Install
+
+Requires DSH `^0.3.0-rc.4` and Node.js `>=22`.
+
+```sh
+dsh plugin --profile web add file:/path/to/dsh-xiezuo
+```
+
+Or use **Plugins** > **Add plugin** in the DSH UI and choose this directory.
+Restart `dsh web` if the profile does not hot-reload; the panel appears as
+**群聊** (Group chats) in the sidebar.
+
+## Configure the WPS 365 app
+
+The credentials are the same kind used by the copilot SRE bot
+(`pkg/gatewaysre` in `wps-ai/copilot`): an app created on the WPS 365 open
+platform.
+
+1. In the open platform, open the app's **事件与回调** (events and callbacks)
+   page and choose **长连接** (long connection / WebSocket).
+2. Subscribe `kso.app_chat_all_message` to receive every message in chats the
+   app belongs to. `kso.app_chat.message` (messages addressed to the bot) also
+   works but only delivers @-mentions in groups.
+3. Grant `kso.chat_message.readwrite` so the app can read history and send
+   messages. User and app display names additionally need the corresponding
+   directory read permissions; without them the panel falls back to ids.
+4. Add the app bot to each group you want to follow.
+5. In the panel's setup form (or in this plugin's config), fill **App ID**
+   (`APPID`) and **App secret** (`APPKEY`). The defaults are:
+   - Event WebSocket: `ws://openapi.wps.cn/v7/event/ws` (both `ws://` and
+     `wss://` are accepted)
+   - API base: `https://openapi.wps.cn`
+
+Saving goes through the profile's config editor; all fields are `.volatile()`
+so the running bridge reconnects with the new values immediately.
+
+## How it works
+
+- **Host plugin** (`lib/index.js`) owns one `XiezuoBridge`:
+  - `lib/ws.js` opens the event WebSocket with KSO-1 handshake headers
+    (`X-Kso-Date`, `X-Kso-Authorization`, `X-Ack-Mode: required`), verifies
+    and decrypts envelopes, sends `{"type":"ack",...}`, answers server pings,
+    handles `goaway` (`connection_replaced` stops reconnecting), and reconnects
+    with exponential backoff and heartbeats.
+  - `lib/wps.js` exchanges `client_credentials` for an access token and calls
+    the open API with KSO-1 request signatures, throttled to roughly 10 req/s:
+    list chats, chat history, one message (quotes), send text, user names, app
+    names.
+  - `lib/bridge.js` merges two streams: WebSocket events (user messages) and
+    history queries (needed for the app's own and other bot messages, which
+    do not come back over the WebSocket). History is fetched on first open
+    (default 24 h) and every few seconds for the open chat.
+  - `lib/store.js` keeps up to 400 messages per chat in memory and sorts chats
+    by latest activity; nothing is persisted on disk.
+  - `lib/format.js` turns text / rich_text / markdown / card / media messages
+    into the readable text shown in the panel, matching the copilot bot's
+    extraction rules.
+- **Client** (`lib/client.js`) is a React panel registered in
+  `sidebar.panellist` and `main`, styled with `--dsw-alias-*` theme tokens.
+  It polls `/api/dsh.xiezuo` every 3 s while visible.
+- The authenticated host route `/api/dsh.xiezuo` serves state and accepts
+  `save`, `poll`, `messages`, `send`, `read`, `active`, `refresh`, and
+  `reconnect` operations.
+
+## Limitations
+
+- The app secret is stored in the DSH profile's plugin configuration (the same
+  place the panel saves it); it is never returned to the browser.
+- Only chats the app already belongs to are visible. A brand-new group appears
+  after the next chat-list refresh (default every 300 s, or press refresh).
+- Messages are held in memory; after a DSH restart only the history loaded
+  when a chat is opened is shown.
+- Attachments are displayed as labels such as `[图片 name.png]`; image previews
+  and file downloads are not implemented.
+- Sending is plain text (no quote/reply, no cards). Messages longer than 4500
+  characters are split into multiple messages.
+- History is limited to about 400 messages per chat in the panel. The open
+  chat is refreshed every 3 s while the panel is visible.
+- The WebSocket is optional for reading (REST still works), but without it new
+  messages appear only through refreshes of the open chat.
+
+## Development
+
+```sh
+npm install
+npm test
+```
+
+The tests cover KSO-1 signing, event encryption/signature verification and
+decryption, message text extraction, the in-memory store, a full mock
+WebSocket + HTTP round trip (connect, event, ack, history sync, name/quote
+resolution, send), and a jsdom rendering test of the panel (setup, chat list,
+messages, composer send).
+
+## License
+
+MIT
