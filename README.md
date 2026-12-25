@@ -79,8 +79,8 @@ so the running bridge reconnects with the new values immediately.
     when a different app id is configured.
   - `lib/media.js` downloads image resources found in messages (via the
     platform's `/resources/{key}/download` endpoint) into
-    `$DSH_HOME/plugin-data/dsh-xiezuo/media` and records their status in the
-    `media` table. Messages carry the local URL
+    `$DSH_HOME/plugin-data/dsh-xiezuo/media` (override with
+    `DSH_XIEZUO_MEDIA_DIR`) and records their status in the `media` table. Messages carry the local URL
     (`/api/dsh.xiezuo/media?key=...`), which the panel renders inline; the
     temporary platform URL is never kept in history.
   - Chats whose `name` is empty are titled from the chat info or, when the chat
