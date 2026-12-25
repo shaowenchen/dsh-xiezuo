@@ -576,3 +576,101 @@ test('bridge keeps markdown bodies separately from the plain preview text', asyn
   assert.equal(message.markdownText, '**告警** 内容')
   assert.equal(message.text, '告警 内容')
 })
+
+test('cacheEnabled=false purges existing cache and keeps messages in memory only', async (t) => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-xiezuo-nocache-'))
+  const dbPath = path.join(tmpDir, 'xiezuo.db')
+  const mediaDir = path.join(tmpDir, 'media')
+  const fileName = `${'a'.repeat(40)}.png`
+  const seed = new LocalDb(dbPath).open()
+  seed.saveChat({ id: 'c1', name: '旧会话', type: 'group', lastMessage: '旧消息', lastTime: 1000, unread: 0, order: 0 })
+  seed.saveMessage({ chatId: 'c1', id: 'old-1', type: 'text', text: '旧消息', sendTime: 1000, source: 'history' })
+  seed.saveMedia({ key: 'sk-old', chatId: 'c1', messageId: 'old-1', name: 'a.png', mime: 'image/png', fileName, size: 1, status: 'done', updatedAt: 1000 })
+  seed.close()
+  fs.mkdirSync(mediaDir, { recursive: true })
+  fs.writeFileSync(path.join(mediaDir, fileName), 'x')
+  const harness = await createHarness()
+  let bridge
+  t.after(async () => {
+    bridge?.dispose()
+    await harness.close()
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+  bridge = new XiezuoBridge({
+    getConfig: () => ({
+      appId: APP_ID,
+      appSecret: APP_SECRET,
+      wsEndpoint: harness.wsEndpoint,
+      apiBase: harness.baseUrl,
+      pollSec: 300,
+      lookbackHours: 24,
+      cacheEnabled: false,
+    }),
+    dbPath,
+    mediaDir,
+  })
+  const state = bridge.configure()
+  assert.equal(state.cacheEnabled, false)
+  assert.equal(state.dbPath, '')
+  assert.equal(fs.existsSync(path.join(mediaDir, fileName)), false, 'old media files are removed')
+  const audit = new LocalDb(dbPath).open()
+  assert.equal(audit.loadChats().length, 0)
+  assert.equal(audit.loadMessages(100).size, 0)
+  assert.equal(audit.loadMedia().length, 0)
+  audit.close()
+  await waitFor(() => bridge.getState().connection?.connected === true)
+  const ack = await harness.pushEvent({
+    payload: {
+      company_id: 'co',
+      chat: { id: 'c1', type: 'group' },
+      sender: { id: 'u1', type: 'user' },
+      send_time: Date.now(),
+      message: { id: 'mem-1', type: 'text', content: { text: { content: '仅内存' } } },
+    },
+  })
+  assert.equal(ack.code, 200)
+  await waitFor(() => bridge.store.getMessages('c1').some((message) => message.id === 'mem-1'))
+  const audit2 = new LocalDb(dbPath).open()
+  assert.equal(audit2.loadMessages(100).size, 0, 'nothing is persisted while the cache is off')
+  audit2.close()
+})
+
+test('clearLocalCache removes persisted data and memory state', async (t) => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-xiezuo-clear-'))
+  const dbPath = path.join(tmpDir, 'xiezuo.db')
+  const mediaDir = path.join(tmpDir, 'media')
+  const harness = await createHarness()
+  let bridge
+  t.after(async () => {
+    bridge?.dispose()
+    await harness.close()
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+  bridge = new XiezuoBridge({
+    getConfig: () => ({
+      appId: APP_ID,
+      appSecret: APP_SECRET,
+      wsEndpoint: harness.wsEndpoint,
+      apiBase: harness.baseUrl,
+      pollSec: 300,
+      lookbackHours: 24,
+      cacheEnabled: true,
+    }),
+    dbPath,
+    mediaDir,
+  })
+  bridge.configure()
+  await waitFor(() => bridge.getState().connection?.connected === true)
+  await bridge.getMessages('c1')
+  await waitFor(() => bridge.store.getMessages('c1').some((message) => message.id === 'seed-1'))
+  const cleared = bridge.clearLocalCache()
+  assert.equal(cleared.chats.length, 0)
+  assert.equal(bridge.store.countMessages(), 0)
+  const audit = new LocalDb(dbPath).open()
+  assert.equal(audit.loadChats().length, 0)
+  assert.equal(audit.loadMessages(100).size, 0)
+  assert.equal(audit.loadMedia().length, 0)
+  audit.close()
+  const files = fs.existsSync(mediaDir) ? fs.readdirSync(mediaDir) : []
+  assert.equal(files.length, 0)
+})

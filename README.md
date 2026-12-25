@@ -16,8 +16,9 @@ Open **Xiezuo** in the DSH sidebar:
   text in the loaded messages of the chat, highlights every match, and steps
   through matches with up/down (Enter / Shift+Enter).
 - **App settings** (gear icon) — app id, app secret, one **open platform
-  domain** field, refresh interval, and history lookback, plus live
-  connection status, cache/database paths, and a reconnect button.
+  domain** field, refresh interval, history lookback, a **local persistence
+  cache** switch and a **Clear local cache** button, plus live connection
+  status, cache/database paths, and a reconnect button.
 
 ## Install
 
@@ -122,6 +123,11 @@ so the running bridge reconnects with the new values immediately.
   caches between apps. Chat messages/images are cached locally because the
   panel requested it; the database and media files are created with owner-only
   permissions.
+- Turning **local persistence cache** off immediately clears the SQLite cache
+  and downloaded media and keeps messages/names/images in process memory only
+  (nothing is written to disk until it is turned back on). **Clear local
+  cache** removes cached chats, messages, name lookups and media files without
+  touching the app configuration.
 - Only chats the app already belongs to are visible. A brand-new group appears
   after the next chat-list refresh (default every 300 s, or press refresh).
 - The local SQLite file stores chats and the recent message window; after a

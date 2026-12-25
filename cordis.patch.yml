@@ -20,3 +20,4 @@
         apiBase: 'https://openapi.wps.cn'
         pollSec: 300
         lookbackHours: 24
+        cacheEnabled: true

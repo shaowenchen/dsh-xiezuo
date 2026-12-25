@@ -12,8 +12,10 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 - App settings: app id, app secret, one open-platform domain (the API base
   `https://<domain>` and event WebSocket `ws://<domain>/v7/event/ws` are
   derived; `http://`/`https://` inputs are honoured), chat-list refresh
-  interval, history lookback, connection status, and reconnect/refresh
-  actions.
+  interval, history lookback, a local persistence cache switch, a clear-cache
+  button, connection status, and reconnect/refresh actions. Turning the cache
+  off wipes local data and keeps only process memory; clearing removes cached
+  chats/messages/media without touching app settings.
 - Long threads get a right-edge message minimap (draggable thumb, per-message
   ticks, hover preview, keyboard scrolling) and a search box that highlights
   matches and steps through them (search covers loaded/cached messages).

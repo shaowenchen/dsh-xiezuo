@@ -198,7 +198,13 @@ function setupFetch(initialState, initialMessages = makeMessages()) {
       messages = [...messages, sent]
       return respond({ ok: true, sent: 1, messages, state: currentState })
     }
-    if (body.op === 'refresh' || body.op === 'reconnect' || body.op === 'read' || body.op === 'active') {
+    if (
+      body.op === 'refresh' ||
+      body.op === 'reconnect' ||
+      body.op === 'read' ||
+      body.op === 'active' ||
+      body.op === 'clearCache'
+    ) {
       return respond(currentState)
     }
     if (body.op === 'save') {
@@ -429,4 +435,46 @@ test('search highlights matches and the minimap appears for long chats', async (
   })
   await flush()
   assert.equal(rendered.container.querySelector('.dxz-search-input').value, '')
+})
+
+
+test('settings expose the local cache switch and clear-cache action', async (t) => {
+  const host = setupFetch(makeState())
+  const rendered = await renderPanel(makeState(), null)
+  t.after(async () => {
+    host.restore()
+    dom.window.confirm = originalConfirm
+    await rendered.unmount()
+  })
+  await flush()
+  const gear = rendered.container.querySelector('button[aria-label="应用设置"]')
+  assert.ok(gear, 'gear button exists')
+  await act(async () => {
+    gear.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+  })
+  await flush()
+  const checkbox = rendered.container.querySelector('.dxz-check-row input[type="checkbox"]')
+  assert.ok(checkbox, 'cache switch checkbox exists')
+  assert.equal(checkbox.checked, true)
+  const originalConfirm = dom.window.confirm
+  dom.window.confirm = () => true
+  const clearButton = [...rendered.container.querySelectorAll('button')].find((button) =>
+    button.textContent.includes('清除本地缓存'),
+  )
+  assert.ok(clearButton, 'clear cache button exists')
+  await act(async () => {
+    clearButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+  })
+  await flush()
+  assert.ok(
+    host.calls.some((call) => {
+      if (call.init?.method !== 'POST') return false
+      try {
+        return JSON.parse(call.init.body).op === 'clearCache'
+      } catch {
+        return false
+      }
+    }),
+    'clear cache request reached the host',
+  )
 })

@@ -25,6 +25,7 @@ function createHost() {
     apiBase: 'http://127.0.0.1:9',
     pollSec: 300,
     lookbackHours: 24,
+    cacheEnabled: true,
   }
   const config = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, ref(value)]))
   const disposers = []
@@ -173,4 +174,19 @@ test('host route registers, reports unconfigured state, validates and saves sett
     .getRoute('/api/dsh.xiezuo/media')
     .fetch(new Request('http://127.0.0.1/api/dsh.xiezuo/media?key=missing'))
   assert.equal(mediaResponse.status, 404)
+
+  const noCache = await call(host, 'POST', {
+    op: 'save',
+    appId: 'app1',
+    appSecret: 'secret-1',
+    domain: 'http://127.0.0.1:9',
+    cacheEnabled: false,
+  })
+  assert.equal(noCache.status, 200)
+  assert.equal(noCache.body.cacheEnabled, false)
+  assert.equal(noCache.body.dbPath, '')
+
+  const cleared = await call(host, 'POST', { op: 'clearCache' })
+  assert.equal(cleared.status, 200)
+  assert.equal(cleared.body.ok, true)
 })
