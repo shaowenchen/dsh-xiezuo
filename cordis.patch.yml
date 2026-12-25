@@ -13,11 +13,11 @@
     - id: dsh-xiezuo
       name: dsh-xiezuo
       config:
-        domain: 'openapi.wps.cn'
+        domain: ''
         appId: ''
         appSecret: ''
-        wsEndpoint: 'ws://openapi.wps.cn/v7/event/ws'
-        apiBase: 'https://openapi.wps.cn'
+        wsEndpoint: ''
+        apiBase: ''
         pollSec: 300
         lookbackHours: 24
         cacheEnabled: true

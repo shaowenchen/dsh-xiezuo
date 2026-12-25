@@ -48,16 +48,16 @@ platform.
    directory read permissions; without them the panel falls back to ids.
 4. Add the app bot to each group you want to follow.
 5. In the panel's setup form (or in this plugin's config), fill **App ID**
-   (`APPID`), **App secret** (`APPKEY`) and the **open platform domain**
-   (default `openapi.wps.cn`). The other addresses are derived:
+   (`APPID`), **App secret** (`APPKEY`) and the **open platform domain**.
+   The domain is required and has no built-in default. The other addresses
+   are derived:
    - bare domain → API `https://<domain>`, event WebSocket
-     `ws://<domain>/v7/event/ws` (the official default);
+     `ws://<domain>/v7/event/ws`;
    - `http://host[:port]` → API `http://host[:port]`, WebSocket
      `ws://host[:port]/v7/event/ws`;
    - `https://host[:port]` → API `https://host[:port]`, WebSocket
      `wss://host[:port]/v7/event/ws`.
-   Do not include a path in the domain field. Legacy `apiBase` / `wsEndpoint`
-   config values still work when `domain` is empty.
+   Do not include a path or query in the domain field.
 
 Saving goes through the profile's config editor; all fields are `.volatile()`
 so the running bridge reconnects with the new values immediately.

@@ -278,8 +278,7 @@ test('bridge connects, receives events, syncs history, resolves names and quotes
     getConfig: () => ({
       appId: APP_ID,
       appSecret: APP_SECRET,
-      wsEndpoint: harness.wsEndpoint,
-      apiBase: harness.baseUrl,
+      domain: harness.baseUrl,
       pollSec: 300,
       lookbackHours: 24,
     }),
@@ -397,8 +396,7 @@ test('bridge persists chats and messages in the local SQLite database across res
   const config = {
     appId: APP_ID,
     appSecret: APP_SECRET,
-    wsEndpoint: harness.wsEndpoint,
-    apiBase: harness.baseUrl,
+    domain: harness.baseUrl,
     pollSec: 300,
     lookbackHours: 24,
   }
@@ -416,8 +414,7 @@ test('bridge persists chats and messages in the local SQLite database across res
 
   const offlineConfig = {
     ...config,
-    wsEndpoint: 'ws://127.0.0.1:9/v7/event/ws',
-    apiBase: 'http://127.0.0.1:9',
+    domain: 'http://127.0.0.1:9',
   }
   bridge2 = new XiezuoBridge({ getConfig: () => offlineConfig, dbPath })
   const restored = bridge2.configure()
@@ -459,8 +456,7 @@ test('bridge backfills missing sender names from cached messages after restart',
     getConfig: () => ({
       appId: APP_ID,
       appSecret: APP_SECRET,
-      wsEndpoint: harness.wsEndpoint,
-      apiBase: harness.baseUrl,
+      domain: harness.baseUrl,
       pollSec: 300,
       lookbackHours: 24,
     }),
@@ -489,8 +485,7 @@ test('bridge extracts image media, downloads it locally and exposes a local URL'
     getConfig: () => ({
       appId: APP_ID,
       appSecret: APP_SECRET,
-      wsEndpoint: harness.wsEndpoint,
-      apiBase: harness.baseUrl,
+      domain: harness.baseUrl,
       pollSec: 300,
       lookbackHours: 24,
     }),
@@ -547,8 +542,7 @@ test('bridge keeps markdown bodies separately from the plain preview text', asyn
     getConfig: () => ({
       appId: APP_ID,
       appSecret: APP_SECRET,
-      wsEndpoint: harness.wsEndpoint,
-      apiBase: harness.baseUrl,
+      domain: harness.baseUrl,
       pollSec: 300,
       lookbackHours: 24,
     }),
@@ -600,8 +594,7 @@ test('cacheEnabled=false purges existing cache and keeps messages in memory only
     getConfig: () => ({
       appId: APP_ID,
       appSecret: APP_SECRET,
-      wsEndpoint: harness.wsEndpoint,
-      apiBase: harness.baseUrl,
+      domain: harness.baseUrl,
       pollSec: 300,
       lookbackHours: 24,
       cacheEnabled: false,
@@ -650,8 +643,7 @@ test('clearLocalCache removes persisted data and memory state', async (t) => {
     getConfig: () => ({
       appId: APP_ID,
       appSecret: APP_SECRET,
-      wsEndpoint: harness.wsEndpoint,
-      apiBase: harness.baseUrl,
+      domain: harness.baseUrl,
       pollSec: 300,
       lookbackHours: 24,
       cacheEnabled: true,

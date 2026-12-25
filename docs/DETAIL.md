@@ -32,9 +32,12 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 
 ## Behaviour and limits
 
-- The host bridge connects to `ws://openapi.wps.cn/v7/event/ws` by default,
-  verifies and decrypts events, sends ACKs, reconnects with backoff, and
-  stops reconnecting when the platform says the connection was replaced.
+- The host bridge connects to the event WebSocket derived from the configured
+  open-platform domain (`ws://<domain>/v7/event/ws`, or `wss://` when the
+  domain was entered with `https://`), verifies and decrypts events, sends
+  ACKs, reconnects with backoff, and stops reconnecting when the platform says
+  the connection was replaced. The domain is required and has no built-in
+  default.
 - History is loaded over the open API (24 h default; history items use the
   platform's `ctime`). The open chat refreshes every few seconds and a
   background pass incrementally caches every chat after each chat-list

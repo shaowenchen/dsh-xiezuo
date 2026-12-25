@@ -115,31 +115,41 @@ test('host route registers, reports unconfigured state, validates and saves sett
   assert.equal(initial.body.configured, false)
   assert.equal(initial.body.status, 'unconfigured')
 
-  const noSecret = await call(host, 'POST', { op: 'save', appId: 'app1' })
+  const missingDomain = await call(host, 'POST', { op: 'save', appId: 'app1', appSecret: 'secret-1' })
+  assert.equal(missingDomain.status, 400)
+  assert.match(missingDomain.body.error, /domain/i)
+
+  const noSecret = await call(host, 'POST', {
+    op: 'save',
+    domain: 'http://127.0.0.1:9',
+    appId: 'app1',
+  })
   assert.equal(noSecret.status, 400)
   assert.match(noSecret.body.error, /secret/i)
 
-  const badWs = await call(host, 'POST', {
+  const badDomain = await call(host, 'POST', {
     op: 'save',
     appId: 'app1',
     appSecret: 'secret-1',
-    wsEndpoint: 'http://not-a-websocket',
+    domain: 'http://not valid/path',
   })
-  assert.equal(badWs.status, 400)
-  assert.match(badWs.body.error, /ws:\/\//)
+  assert.equal(badDomain.status, 400)
+  assert.match(badDomain.body.error, /domain/i)
 
   const saved = await call(host, 'POST', {
     op: 'save',
     appId: 'app1',
     appSecret: 'secret-1',
-    wsEndpoint: 'ws://127.0.0.1:9/v7/event/ws',
-    apiBase: 'http://127.0.0.1:9',
+    domain: 'http://127.0.0.1:9',
     pollSec: 120,
     lookbackHours: 12,
   })
   assert.equal(saved.status, 200)
   assert.equal(saved.body.ok, true)
   assert.equal(saved.body.configured, true)
+  assert.equal(saved.body.domain, 'http://127.0.0.1:9')
+  assert.equal(saved.body.apiBase, 'http://127.0.0.1:9')
+  assert.equal(saved.body.wsEndpoint, 'ws://127.0.0.1:9/v7/event/ws')
   assert.equal(saved.body.appId, 'app1')
   assert.equal(host.values.appSecret, 'secret-1')
   assert.equal(host.values.pollSec, 120)
@@ -157,8 +167,8 @@ test('host route registers, reports unconfigured state, validates and saves sett
   assert.equal(byDomain.body.domain, 'https://127.0.0.1:9')
   assert.equal(byDomain.body.apiBase, 'https://127.0.0.1:9')
   assert.equal(byDomain.body.wsEndpoint, 'wss://127.0.0.1:9/v7/event/ws')
-  const badDomain = await call(host, 'POST', { op: 'save', domain: 'https://example.com/path' })
-  assert.equal(badDomain.status, 400)
+  const badDomain2 = await call(host, 'POST', { op: 'save', domain: 'https://example.com/path' })
+  assert.equal(badDomain2.status, 400)
   assert.match(saved.body.dbPath, /plugin-data\/dsh-xiezuo\/xiezuo\.db$/)
 
   const poll = await call(host, 'POST', { op: 'poll' })
