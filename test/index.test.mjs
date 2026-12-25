@@ -18,6 +18,7 @@ function ref(value) {
 
 function createHost() {
   const values = {
+    domain: '',
     appId: '',
     appSecret: '',
     wsEndpoint: 'ws://127.0.0.1:9/v7/event/ws',
@@ -143,6 +144,20 @@ test('host route registers, reports unconfigured state, validates and saves sett
   assert.equal(host.values.pollSec, 120)
   assert.equal(host.values.lookbackHours, 12)
   assert.equal('appSecret' in saved.body, false, 'the secret is never returned to the browser')
+  const byDomain = await call(host, 'POST', {
+    op: 'save',
+    appId: 'app1',
+    appSecret: 'secret-1',
+    domain: 'https://127.0.0.1:9',
+    pollSec: 120,
+    lookbackHours: 12,
+  })
+  assert.equal(byDomain.status, 200)
+  assert.equal(byDomain.body.domain, 'https://127.0.0.1:9')
+  assert.equal(byDomain.body.apiBase, 'https://127.0.0.1:9')
+  assert.equal(byDomain.body.wsEndpoint, 'wss://127.0.0.1:9/v7/event/ws')
+  const badDomain = await call(host, 'POST', { op: 'save', domain: 'https://example.com/path' })
+  assert.equal(badDomain.status, 400)
   assert.match(saved.body.dbPath, /plugin-data\/dsh-xiezuo\/xiezuo\.db$/)
 
   const poll = await call(host, 'POST', { op: 'poll' })

@@ -9,9 +9,11 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 - Right: the selected chat's messages with sender names, times, quoted text
   and media labels, plus a composer that sends as the app. Enter sends,
   Shift+Enter inserts a newline.
-- App settings: app id, app secret, event WebSocket endpoint, API base URL,
-  chat-list refresh interval, history lookback, connection status, and
-  reconnect/refresh actions.
+- App settings: app id, app secret, one open-platform domain (the API base
+  `https://<domain>` and event WebSocket `ws://<domain>/v7/event/ws` are
+  derived; `http://`/`https://` inputs are honoured), chat-list refresh
+  interval, history lookback, connection status, and reconnect/refresh
+  actions.
 - Long threads get a right-edge message minimap (draggable thumb, per-message
   ticks, hover preview, keyboard scrolling) and a search box that highlights
   matches and steps through them (search covers loaded/cached messages).

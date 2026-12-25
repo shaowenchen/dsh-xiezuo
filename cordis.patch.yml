@@ -13,6 +13,7 @@
     - id: dsh-xiezuo
       name: dsh-xiezuo
       config:
+        domain: 'openapi.wps.cn'
         appId: ''
         appSecret: ''
         wsEndpoint: 'ws://openapi.wps.cn/v7/event/ws'

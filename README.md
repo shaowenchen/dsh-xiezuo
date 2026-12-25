@@ -15,9 +15,9 @@ Open **Xiezuo** in the DSH sidebar:
   keys for quick scrolling through long threads. The header search box finds
   text in the loaded messages of the chat, highlights every match, and steps
   through matches with up/down (Enter / Shift+Enter).
-- **App settings** (gear icon) — app id, app secret, event WebSocket endpoint,
-  Open API base URL, refresh interval, and history lookback, plus live
-  connection status and a reconnect button.
+- **App settings** (gear icon) — app id, app secret, one **open platform
+  domain** field, refresh interval, and history lookback, plus live
+  connection status, cache/database paths, and a reconnect button.
 
 ## Install
 
@@ -47,10 +47,16 @@ platform.
    directory read permissions; without them the panel falls back to ids.
 4. Add the app bot to each group you want to follow.
 5. In the panel's setup form (or in this plugin's config), fill **App ID**
-   (`APPID`) and **App secret** (`APPKEY`). The defaults are:
-   - Event WebSocket: `ws://openapi.wps.cn/v7/event/ws` (both `ws://` and
-     `wss://` are accepted)
-   - API base: `https://openapi.wps.cn`
+   (`APPID`), **App secret** (`APPKEY`) and the **open platform domain**
+   (default `openapi.wps.cn`). The other addresses are derived:
+   - bare domain → API `https://<domain>`, event WebSocket
+     `ws://<domain>/v7/event/ws` (the official default);
+   - `http://host[:port]` → API `http://host[:port]`, WebSocket
+     `ws://host[:port]/v7/event/ws`;
+   - `https://host[:port]` → API `https://host[:port]`, WebSocket
+     `wss://host[:port]/v7/event/ws`.
+   Do not include a path in the domain field. Legacy `apiBase` / `wsEndpoint`
+   config values still work when `domain` is empty.
 
 Saving goes through the profile's config editor; all fields are `.volatile()`
 so the running bridge reconnects with the new values immediately.

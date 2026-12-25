@@ -90,6 +90,7 @@ function makeState(overrides = {}) {
     ok: true,
     configured: true,
     status: 'online',
+    domain: 'openapi.wps.cn',
     appId: 'app1',
     apiBase: 'https://openapi.wps.cn',
     wsEndpoint: 'ws://openapi.wps.cn/v7/event/ws',
