@@ -41,4 +41,6 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   titled with the person's name (member info, or its sole user sender's name
   when the member endpoint is unavailable).
 - Sending is plain text; messages over 4500 characters are split.
-- Attachments render as labels (`[图片 name]`); no previews or downloads.
+- Message images are downloaded to `$DSH_HOME/plugin-data/dsh-xiezuo/media`
+  and rendered inline through `/api/dsh.xiezuo/media?key=...`; other
+  attachments (files/video/voice) still render as labels.

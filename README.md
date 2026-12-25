@@ -77,6 +77,12 @@ so the running bridge reconnects with the new values immediately.
     with its chats and history after a DSH restart. Resolved user/app names
     are cached in the same database, and the cache is cleared automatically
     when a different app id is configured.
+  - `lib/media.js` downloads image resources found in messages (via the
+    platform's `/resources/{key}/download` endpoint) into
+    `$DSH_HOME/plugin-data/dsh-xiezuo/media` and records their status in the
+    `media` table. Messages carry the local URL
+    (`/api/dsh.xiezuo/media?key=...`), which the panel renders inline; the
+    temporary platform URL is never kept in history.
   - Chats whose `name` is empty are titled from the chat info or, when the chat
     has one user member, from that person's name. A `single` chat (单聊) is
     always titled with the person's name: from member info, or from the name
@@ -100,8 +106,10 @@ so the running bridge reconnects with the new values immediately.
 - The local SQLite file stores chats and the recent message window; after a
   restart the panel shows the saved state immediately and refreshes it from
   the platform.
-- Attachments are displayed as labels such as `[图片 name.png]`; image previews
-  and file downloads are not implemented.
+- Images are downloaded once into the local media directory (30 MB limit per
+  file) and rendered inline; other attachments (files, video, voice) still
+  appear as labels such as `[文件 name]` with no download link. Images are
+  served to the browser from the authenticated media route.
 - Sending is plain text (no quote/reply, no cards). Messages longer than 4500
   characters are split into multiple messages.
 - History is limited to about 400 messages per chat in the panel. The open

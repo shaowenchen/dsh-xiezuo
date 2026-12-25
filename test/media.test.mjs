@@ -40,7 +40,7 @@ test('MediaCache downloads a resource into the local directory and records it', 
     fetchImpl: async () => ({
       ok: true,
       status: 200,
-      headers: { get: () => 'image/png' },
+      headers: { get: () => 'application/octet-stream' },
       arrayBuffer: async () => bytes,
     }),
   })
