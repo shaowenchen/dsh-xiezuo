@@ -116,7 +116,12 @@ so the running bridge reconnects with the new values immediately.
 ## Limitations
 
 - The app secret is stored in the DSH profile's plugin configuration (the same
-  place the panel saves it); it is never returned to the browser.
+  place the panel saves it); it is never returned to the browser and never
+  written to the local SQLite database. Access tokens live only in the host
+  process memory. The database keeps a hash of the app id only, to isolate
+  caches between apps. Chat messages/images are cached locally because the
+  panel requested it; the database and media files are created with owner-only
+  permissions.
 - Only chats the app already belongs to are visible. A brand-new group appears
   after the next chat-list refresh (default every 300 s, or press refresh).
 - The local SQLite file stores chats and the recent message window; after a

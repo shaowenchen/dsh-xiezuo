@@ -40,7 +40,8 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   arrive through history.
 - Chats and up to 400 recent messages per chat are persisted locally in
   SQLite (`$DSH_HOME/plugin-data/dsh-xiezuo/xiezuo.db`, or `DSH_XIEZUO_DB`).
-  App settings stay in the profile's plugin configuration.
+  App settings stay in the profile's plugin configuration; the app secret and
+  access tokens are never written to SQLite (only a hashed app reference).
 - A chat with an empty name is titled from the chat info or, when it has a
   single user member, from that person's name. A `single` chat (单聊) is always
   titled with the person's name (member info, or its sole user sender's name
