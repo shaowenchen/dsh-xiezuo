@@ -22,15 +22,28 @@ Open **Xiezuo** in the DSH sidebar:
 
 ## Install
 
-Requires DSH `^0.3.0-rc.4` and Node.js `>=22`.
+Install the latest version straight from GitHub (default `master` branch); no
+npm registry or npm account is needed:
+
+```sh
+dsh plugin --profile web add github:shaowenchen/dsh-xiezuo
+```
+
+`dsh plugin` installs the package into the profile's `node_modules` and adds
+`dsh-xiezuo` to the profile's `dsh.profile.bundles` automatically (the package
+declares `dsh.bundle.patch`). Restart `dsh web` afterwards; the panel appears
+as **Xiezuo** in the sidebar. To pin a specific commit, append `#<commit>`:
+`github:shaowenchen/dsh-xiezuo#<commit>`.
+
+Or install a local checkout:
 
 ```sh
 dsh plugin --profile web add file:/path/to/dsh-xiezuo
 ```
 
-Or use **Plugins** > **Add plugin** in the DSH UI and choose this directory.
-Restart `dsh web` if the profile does not hot-reload; the panel appears as
-**Xiezuo** in the sidebar.
+Or use **Plugins** > **Add plugin** in the DSH UI with the GitHub spec above.
+
+Requires DSH `^0.3.0-rc.4` and Node.js `>=22`.
 
 ## Configure the WPS 365 app
 

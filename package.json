@@ -57,6 +57,14 @@
       ]
     }
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shaowenchen/dsh-xiezuo.git"
+  },
+  "homepage": "https://github.com/shaowenchen/dsh-xiezuo#readme",
+  "bugs": {
+    "url": "https://github.com/shaowenchen/dsh-xiezuo/issues"
+  },
   "scripts": {
     "test": "node --test --test-force-exit --test-concurrency=1 --test-timeout=20000 test/*.test.mjs"
   },
