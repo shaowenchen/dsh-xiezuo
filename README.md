@@ -1,5 +1,7 @@
 # dsh-xiezuo
 
+English | [简体中文](./README.zh-CN.md)
+
 Group chat panel for DeepSeek Harness. Configure a WPS 365 (Xiezuo / 协作) app,
 follow the chats that app belongs to over the official WebSocket event
 subscription, read their messages, and send messages as the app.
@@ -47,9 +49,8 @@ Requires DSH `^0.3.0-rc.4` and Node.js `>=22`.
 
 ## Configure the WPS 365 app
 
-The credentials are the same kind used by the copilot SRE bot
-(`pkg/gatewaysre` in `wps-ai/copilot`): an app created on the WPS 365 open
-platform.
+The credentials are the same kind used by a WPS 365 SRE bot integration: an
+app created on the WPS 365 open platform.
 
 1. In the open platform, open the app's **事件与回调** (events and callbacks)
    page and choose **长连接** (long connection / WebSocket).
@@ -74,6 +75,22 @@ platform.
 
 Saving goes through the profile's config editor; all fields are `.volatile()`
 so the running bridge reconnects with the new values immediately.
+
+## Usage
+
+1. Open **Xiezuo** in the DSH sidebar.
+2. Pick a chat in the left list. The right pane shows its recent messages; use
+   the right-edge minimap or the search box to navigate and search the loaded
+   messages.
+3. Type in the composer and press `Enter` to send as the app; `Shift+Enter`
+   inserts a newline.
+4. Use the gear icon to edit the app configuration, toggle local persistence,
+   clear the cache, or reconnect.
+
+The chat list is built from the configured app's conversations and recent
+history; the app only sees chats it belongs to. When the event WebSocket is
+not receiving events, messages are still refreshed from the history API (the
+open chat every few seconds, other chats in the background).
 
 ## How it works
 
@@ -113,8 +130,8 @@ so the running bridge reconnects with the new values immediately.
     always titled with the person's name: from member info, or from the name
     of its sole user sender when the member endpoint is unavailable.
   - `lib/format.js` turns text / rich_text / markdown / card / media messages
-    into the readable text shown in the panel, matching the copilot bot's
-    extraction rules. Messages the platform flags as markdown (`text` with
+    into the readable text shown in the panel, matching the reference SRE
+    bot's extraction rules. Messages the platform flags as markdown (`text` with
     `content.text.type = "markdown"`, or the `markdown` type) keep their raw
     body separately; the panel renders headings, bold/italic, inline code,
     fenced blocks, links, lists, quotes and tables, while the chat list uses a
@@ -124,8 +141,8 @@ so the running bridge reconnects with the new values immediately.
   `sidebar.panellist` and `main`, styled with `--dsw-alias-*` theme tokens.
   It polls `/api/dsh.xiezuo` every 3 s while visible.
 - The authenticated host route `/api/dsh.xiezuo` serves state and accepts
-  `save`, `poll`, `messages`, `send`, `read`, `active`, `refresh`, and
-  `reconnect` operations.
+  `save`, `poll`, `messages`, `send`, `read`, `active`, `refresh`,
+  `reconnect`, and `clearCache` operations.
 
 ## Limitations
 
@@ -173,7 +190,7 @@ decryption, message text extraction, the store (including local SQLite
 persistence and direct-chat title resolution), a full mock
 WebSocket + HTTP round trip (connect, event, ack, history sync, name/quote
 resolution, send), and a jsdom rendering test of the panel (setup, chat list,
-messages, composer send).
+messages, composer send, search, and the cache switch).
 
 ## License
 
