@@ -40,6 +40,9 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   single user member, from that person's name. A `single` chat (单聊) is always
   titled with the person's name (member info, or its sole user sender's name
   when the member endpoint is unavailable).
+- Markdown message bodies (flagged `text.type=markdown` or type `markdown`)
+  render as markdown: headings, emphasis, code, links, lists, quotes, tables;
+  the chat-list preview stays plain text.
 - Sending is plain text; messages over 4500 characters are split.
 - Message images are downloaded to `$DSH_HOME/plugin-data/dsh-xiezuo/media`
   and rendered inline through `/api/dsh.xiezuo/media?key=...`; other

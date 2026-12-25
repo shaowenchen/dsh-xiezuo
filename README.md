@@ -89,7 +89,12 @@ so the running bridge reconnects with the new values immediately.
     of its sole user sender when the member endpoint is unavailable.
   - `lib/format.js` turns text / rich_text / markdown / card / media messages
     into the readable text shown in the panel, matching the copilot bot's
-    extraction rules.
+    extraction rules. Messages the platform flags as markdown (`text` with
+    `content.text.type = "markdown"`, or the `markdown` type) keep their raw
+    body separately; the panel renders headings, bold/italic, inline code,
+    fenced blocks, links, lists, quotes and tables, while the chat list uses a
+    plain-text preview. Only http(s)/mailto links are clickable; `woa://`
+    references render as their label.
 - **Client** (`lib/client.js`) is a React panel registered in
   `sidebar.panellist` and `main`, styled with `--dsw-alias-*` theme tokens.
   It polls `/api/dsh.xiezuo` every 3 s while visible.

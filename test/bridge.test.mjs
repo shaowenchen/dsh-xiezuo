@@ -535,3 +535,44 @@ test('bridge extracts image media, downloads it locally and exposes a local URL'
     db.close()
   }
 })
+
+test('bridge keeps markdown bodies separately from the plain preview text', async (t) => {
+  const harness = await createHarness()
+  let bridge
+  t.after(async () => {
+    bridge?.dispose()
+    await harness.close()
+  })
+  bridge = new XiezuoBridge({
+    getConfig: () => ({
+      appId: APP_ID,
+      appSecret: APP_SECRET,
+      wsEndpoint: harness.wsEndpoint,
+      apiBase: harness.baseUrl,
+      pollSec: 300,
+      lookbackHours: 24,
+    }),
+    dbPath: ':memory:',
+  })
+  bridge.configure()
+  await waitFor(() => bridge.getState().connection?.connected === true)
+  const ack = await harness.pushEvent({
+    payload: {
+      company_id: 'co',
+      chat: { id: 'c1', type: 'group' },
+      sender: { id: 'u1', type: 'user' },
+      send_time: Date.now(),
+      message: {
+        id: 'md-msg-1',
+        type: 'text',
+        content: { text: { content: '**告警** 内容', type: 'markdown' } },
+      },
+    },
+  })
+  assert.equal(ack.code, 200)
+  await waitFor(() => bridge.store.getMessages('c1').some((item) => item.id === 'md-msg-1'))
+  const message = bridge.store.getMessages('c1').find((item) => item.id === 'md-msg-1')
+  assert.equal(message.markdown, true)
+  assert.equal(message.markdownText, '**告警** 内容')
+  assert.equal(message.text, '告警 内容')
+})

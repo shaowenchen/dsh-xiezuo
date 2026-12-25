@@ -2,9 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   cleanQuoteText,
+  extractMarkdown,
   extractMedia,
   extractQuoteText,
   extractText,
+  markdownToPlain,
   normalizeAtTags,
   normalizeSendTime,
   previewText,
@@ -96,4 +98,24 @@ test('extractMedia returns storage-keyed media for images and rich text', () => 
   )
   assert.deepEqual(extractMedia('image', {}), [])
   assert.deepEqual(extractMedia('text', { text: { content: 'no media' } }), [])
+})
+
+
+test('extractMarkdown covers flagged text messages and the markdown type', () => {
+  assert.equal(
+    extractMarkdown('text', { text: { content: '**告警**', type: 'markdown' } }),
+    '**告警**',
+  )
+  assert.equal(extractMarkdown('text', { text: { content: '普通文本', type: 'plain' } }), '')
+  assert.equal(extractMarkdown('markdown', { markdown: { content: '# 标题\n正文' } }), '# 标题\n正文')
+  assert.equal(extractMarkdown('image', { image: { name: 'a.png' } }), '')
+})
+
+test('markdownToPlain strips syntax for previews', () => {
+  const plain = markdownToPlain('## 标题\n\n- **加粗** [链接](https://example.test)\n| a | b |\n| --- | --- |\n| 1 | 2 |')
+  assert.ok(plain.includes('标题'))
+  assert.ok(plain.includes('加粗 链接'))
+  assert.ok(!plain.includes('**'))
+  assert.ok(!plain.includes('https://example.test'))
+  assert.ok(plain.includes('1'))
 })

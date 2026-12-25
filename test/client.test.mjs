@@ -136,6 +136,26 @@ function makeMessages() {
       quoteText: '',
       self: false,
       pending: false,
+      media: [],
+      markdown: false,
+      markdownText: '',
+    },
+    {
+      id: 'm2',
+      chatId: 'c1',
+      senderId: 'u2',
+      senderType: 'user',
+      senderName: '李四',
+      type: 'text',
+      text: '变更公告 详情见 链接',
+      sendTime: Date.now() - 30000,
+      quoteText: '',
+      self: false,
+      pending: false,
+      media: [],
+      markdown: true,
+      markdownText:
+        '**【变更公告】** 详情见 [链接](https://sre.wps.cn)\n\n| 时间 | 内容 |\n| --- | --- |\n| 10:00 | 发布 |',
     },
   ]
 }
@@ -246,6 +266,14 @@ test('panel lists chats, shows messages and sends from the composer', async (t) 
   assert.match(rendered.container.textContent, /运维值班群/)
   assert.match(rendered.container.textContent, /网关 5xx 升了/)
   assert.match(rendered.container.textContent, /已连接/)
+  const markdown = rendered.container.querySelector('.dxz-markdown')
+  assert.ok(markdown, 'markdown message renders through the markdown view')
+  assert.ok(markdown.querySelector('strong'), 'bold markdown is rendered')
+  assert.ok(markdown.querySelector('table'), 'markdown tables are rendered')
+  assert.ok(
+    markdown.querySelector('a[href="https://sre.wps.cn"]'),
+    'http markdown links are rendered as links',
+  )
 
   const textarea = rendered.container.querySelector('.dxz-textarea')
   assert.ok(textarea, 'composer textarea is present')
