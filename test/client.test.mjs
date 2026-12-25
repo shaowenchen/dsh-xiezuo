@@ -160,11 +160,11 @@ function makeMessages() {
   ]
 }
 
-function setupFetch(initialState) {
+function setupFetch(initialState, initialMessages = makeMessages()) {
   const calls = []
   const originalFetch = globalThis.fetch
   let currentState = initialState
-  let messages = makeMessages()
+  let messages = initialMessages
   globalThis.fetch = async (url, init = {}) => {
     calls.push({ url, init })
     const method = init.method ?? 'GET'
@@ -383,4 +383,49 @@ test('each chat keeps its own draft when switching', async (t) => {
   assert.equal(textarea.value, '草稿A', 'the first chat draft comes back')
   await clickChat('发布群')
   assert.equal(textarea.value, '草稿B', 'the second chat draft comes back')
+})
+
+
+test('search highlights matches and the minimap appears for long chats', async (t) => {
+  const many = Array.from({ length: 20 }, (_, index) => ({
+    id: `n${index}`,
+    chatId: 'c1',
+    senderId: 'u1',
+    senderType: 'user',
+    senderName: '张三',
+    type: 'text',
+    text: index === 12 ? '消息 12 关键内容 key' : `消息 ${index}`,
+    sendTime: Date.now() - (20 - index) * 60000,
+    quoteText: '',
+    self: false,
+    pending: false,
+    media: [],
+    markdown: false,
+    markdownText: '',
+  }))
+  const host = setupFetch(makeState(), many)
+  const rendered = await renderPanel(makeState(), null)
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+  assert.ok(rendered.container.querySelector('.dxz-minimap'), 'the quick-scroll minimap renders for a long chat')
+  const input = rendered.container.querySelector('.dxz-search-input')
+  assert.ok(input, 'the history search input is present')
+  const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set
+  await act(async () => {
+    setter.call(input, '关键内容')
+    input.dispatchEvent(new dom.window.Event('input', { bubbles: true }))
+  })
+  await flush()
+  const count = rendered.container.querySelector('.dxz-search-count')
+  assert.ok(count)
+  assert.match(count.textContent, /1\/1/)
+  assert.ok(rendered.container.querySelector('mark.dxz-hl'), 'the matching text is highlighted')
+  await act(async () => {
+    input.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  })
+  await flush()
+  assert.equal(rendered.container.querySelector('.dxz-search-input').value, '')
 })

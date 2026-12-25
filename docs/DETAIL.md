@@ -12,6 +12,9 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 - App settings: app id, app secret, event WebSocket endpoint, API base URL,
   chat-list refresh interval, history lookback, connection status, and
   reconnect/refresh actions.
+- Long threads get a right-edge message minimap (draggable thumb, per-message
+  ticks, hover preview, keyboard scrolling) and a search box that highlights
+  matches and steps through them (search covers loaded/cached messages).
 
 ## Requirements
 

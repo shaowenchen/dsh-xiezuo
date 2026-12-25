@@ -9,7 +9,12 @@ Open **Xiezuo** in the DSH sidebar:
 - **Left** — the chats the app is in, newest message first, with last-message
   preview, time, and unread count. A search box filters the list.
 - **Right** — the selected chat's messages (sender name, time, quoted text,
-  media labels) and a composer that posts into the chat as the app.
+  Markdown, cached images) and a composer that posts into the chat as the app.
+  A slim minimap on the right edge shows a tick per message (colored by
+  sender kind) with a draggable thumb, hover preview, and arrow/Page/Home/End
+  keys for quick scrolling through long threads. The header search box finds
+  text in the loaded messages of the chat, highlights every match, and steps
+  through matches with up/down (Enter / Shift+Enter).
 - **App settings** (gear icon) — app id, app secret, event WebSocket endpoint,
   Open API base URL, refresh interval, and history lookback, plus live
   connection status and a reconnect button.
@@ -118,7 +123,9 @@ so the running bridge reconnects with the new values immediately.
 - Sending is plain text (no quote/reply, no cards). Messages longer than 4500
   characters are split into multiple messages.
 - History is limited to about 400 messages per chat in the panel. The open
-  chat is refreshed every 3 s while the panel is visible.
+  chat is refreshed every 3 s while the panel is visible. Chat-history search
+  covers the messages currently loaded for that chat (the local cache window),
+  not the platform's entire history.
 - The WebSocket is optional for reading (REST still works). Without it, the
   open chat still refreshes every few seconds and other chats are refreshed by
   the background pass (default every 5 minutes), so their previews/unread
