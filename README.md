@@ -6,7 +6,11 @@ Group chat panel for DeepSeek Harness. Configure a WPS 365 (Xiezuo / 协作) app
 follow the chats that app belongs to over the official WebSocket event
 subscription, read their messages, and send messages as the app.
 
-## Screenshots
+## Overview
+
+### Plugin
+
+The panel lists the chats your WPS 365 app belongs to, shows the selected chat's messages and composer on the right, and replies as the app.
 
 ![Xiezuo group chat panel](docs/images/dsh-xiezuo-plugin.png)
 
