@@ -5,6 +5,10 @@
 DeepSeek Harness 的群聊面板。配置一个 WPS 365（协作 / Xiezuo）应用后，通过官方
 WebSocket 事件订阅跟踪该应用所在的会话，读取群消息，并以应用身份发送消息。
 
+## 截图
+
+![协作群聊面板](docs/images/dsh-xiezuo-plugin.png)
+
 在 DSH 侧边栏打开 **Xiezuo**：
 
 - **左侧** — 应用所在的会话列表，按最新消息排序，显示最后一条消息预览、时间和
