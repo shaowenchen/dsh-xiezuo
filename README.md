@@ -10,7 +10,9 @@ subscription, read their messages, and send messages as the app.
 
 ### Plugin
 
-The panel lists the chats your WPS 365 app belongs to, shows the selected chat's messages and composer on the right, and replies as the app.
+Read and reply to WPS 365 group chats without leaving DSH.
+
+The panel lists the chats your WPS 365 app belongs to; the selected chat shows its messages and composer on the right, and you can reply as the app. Search, a message minimap, and app settings are built in.
 
 ![Xiezuo group chat panel](docs/images/dsh-xiezuo-plugin.png)
 
