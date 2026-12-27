@@ -55,7 +55,7 @@ dsh plugin --profile web add file:/path/to/dsh-xiezuo
 
 Or use **Plugins** > **Add plugin** in the DSH UI with the GitHub spec above.
 
-Requires DSH `^0.3.0-rc.4` and Node.js `>=22`.
+Requires DSH `>=0.3.0-rc.1 <0.5.0` and Node.js `>=22`.
 
 ## Configure the WPS 365 app
 

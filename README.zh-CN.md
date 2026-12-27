@@ -49,7 +49,7 @@ dsh plugin --profile web add file:/path/to/dsh-xiezuo
 
 或者在 DSH 界面的 **Plugins** > **Add plugin** 中填写上面的 GitHub 安装地址。
 
-要求 DSH `^0.3.0-rc.4`、Node.js `>=22`。
+要求 DSH `>=0.3.0-rc.1 <0.5.0`、Node.js `>=22`。
 
 ## 配置 WPS 365 应用
 
