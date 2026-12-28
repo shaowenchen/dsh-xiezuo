@@ -61,7 +61,7 @@ Open **Xiezuo** in the DSH sidebar:
   auto-fetched, and rendered markdown is length-capped.
 - **Context menus** — right-click a group chat for **Analyze**, **Summarize**
   (Today / Week / All), **Statistics** (pre-filtered to that group), **Refresh**
-  and **Copy** (chat name). Right-click a message for **Ask** (quote for
+  and **Copy** (chat name). Right-click a message for **Analysis** (quote for
   analysis), **Preview** (when the message has an image), **Copy** (message)
   and **Markdown** (copy Markdown). Menus use the DSH shared context menu with
   icons and keyboard support.

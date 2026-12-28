@@ -30,7 +30,7 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 - Context menus use the DSH shared `contextMenus` service with custom target
   families for group rows (`xiezuoChat`) and message rows (`xiezuoMessage`).
   Group actions: Analyze, Summarize (Today/Week/All submenu), Statistics
-  pre-filtered to the group, Refresh, Copy (chat name). Message actions: Ask
+  pre-filtered to the group, Refresh, Copy (chat name). Message actions: Analysis
   (quote for analysis), Preview (when an image is present), Copy (message),
   Markdown (when flagged). Icons are registered for the shared menu and actions
   dispatch to the live panel handlers.
