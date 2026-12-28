@@ -13,6 +13,12 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   cached messages for that group. Each group gets an independent, reusable DSH
   session in the first workspace titled `xiezuo-<short group name>` (the group
   name part is capped in length).
+- Markdown messages: flagged markdown text, card bodies and clearly markdown-like
+  text render through the same React-only renderer (headings, paragraphs,
+  emphasis, strikethrough, lists, quotes, tables, horizontal rules, code blocks,
+  safe links). Raw HTML remains escaped text, only http/https/mailto links are
+  anchors with `noopener noreferrer nofollow`, markdown images do not trigger
+  network fetches, and input is length-capped; no HTML injection path exists.
 - Group chat analysis and quotes: each group message exposes an icon-only
   Quote/Analyze action with an English tooltip. It opens an in-panel Analysis
   tab that embeds the native DSH conversation and composer through

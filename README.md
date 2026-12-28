@@ -53,6 +53,12 @@ Open **Xiezuo** in the DSH sidebar:
   person / group dimensions, and opens that session. A **Local cache** section
   shows the SQLite and image-directory sizes and locations and can clear the
   cache without touching the app configuration.
+- **Markdown messages** — flagged Markdown text, Markdown card bodies and
+  strongly Markdown-like messages render headings, paragraphs, bold/italic,
+  strikethrough, lists, blockquotes, tables, horizontal rules, fenced code and
+  safe links. Raw HTML stays literal text, only `http`/`https`/`mailto` links
+  become anchors with `noopener noreferrer nofollow`, Markdown images are not
+  auto-fetched, and rendered markdown is length-capped.
 - **App settings** (gear icon) — app id, app secret, one **open platform
   domain** field, refresh interval, history lookback, a **local persistence
   cache** switch and a **Clear local cache** button, plus live connection

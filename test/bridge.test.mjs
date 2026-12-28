@@ -593,6 +593,39 @@ test('bridge keeps markdown bodies separately from the plain preview text', asyn
   assert.equal(message.markdown, true)
   assert.equal(message.markdownText, '**告警** 内容')
   assert.equal(message.text, '告警 内容')
+
+  const cardAck = await harness.pushEvent({
+    payload: {
+      company_id: 'co',
+      chat: { id: 'c1', type: 'group' },
+      sender: { id: 'u1', type: 'user' },
+      send_time: Date.now(),
+      message: {
+        id: 'md-card-1',
+        type: 'card',
+        content: {
+          card: {
+            i18n_items: [
+              {
+                key: 'zh-CN',
+                value: {
+                  header: { title: { text: { content: '巡检报告' } } },
+                  elements: [{ text: { content: '## 结论\n- 正常' } }],
+                },
+              },
+            ],
+          },
+        },
+      },
+    },
+  })
+  assert.equal(cardAck.code, 200)
+  await waitFor(() => bridge.store.getMessages('c1').some((item) => item.id === 'md-card-1'))
+  const cardMessage = bridge.store.getMessages('c1').find((item) => item.id === 'md-card-1')
+  assert.equal(cardMessage.markdown, true)
+  assert.match(cardMessage.markdownText, /## 结论/)
+  assert.match(cardMessage.text, /巡检报告/)
+  assert.ok(!cardMessage.text.includes('##'))
 })
 
 test('cacheEnabled=false purges existing cache and keeps messages in memory only', async (t) => {

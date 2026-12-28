@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   cleanQuoteText,
   extractMarkdown,
+  MAX_MARKDOWN_CHARS,
   extractMedia,
   extractQuoteText,
   extractText,
@@ -118,4 +119,48 @@ test('markdownToPlain strips syntax for previews', () => {
   assert.ok(!plain.includes('**'))
   assert.ok(!plain.includes('https://example.test'))
   assert.ok(plain.includes('1'))
+})
+
+
+test('card bodies and markdown-like plain messages preserve markdown structure', () => {
+  const cardMarkdown = extractMarkdown('card', {
+    card: {
+      i18n_items: [
+        {
+          key: 'zh-CN',
+          value: {
+            header: {
+              title: { text: { content: '模型报告' } },
+              subtitle: { text: { content: 'AI' } },
+            },
+            elements: [
+              { text: { content: '## 结论\n\n| 项 | 值 |\n| --- | --- |\n| A | 1 |' } },
+            ],
+          },
+        },
+      ],
+    },
+  })
+  assert.ok(cardMarkdown.includes('模型报告'))
+  assert.ok(cardMarkdown.includes('## 结论'))
+  assert.ok(cardMarkdown.includes('| --- | --- |'))
+  assert.equal(extractMarkdown('text', { text: { content: '**告警**\n- 检查网关' } }), '**告警**\n- 检查网关')
+  assert.equal(extractMarkdown('text', { text: { content: '普通文本' } }), '')
+  assert.equal(
+    extractMarkdown('rich_text', {
+      rich_text: { elements: [{ type: 'text', text: { content: '## 标题\n正文' } }] },
+    }),
+    '## 标题\n正文',
+  )
+  const plainCard = extractText('card', {
+    card: {
+      i18n_items: [
+        { key: 'zh-CN', value: { elements: [{ text: { content: '**环境：** 国内' } }] } },
+      ],
+    },
+  })
+  assert.equal(plainCard, '【卡片】环境： 国内')
+  const huge = extractMarkdown('markdown', { markdown: { content: 'a'.repeat(MAX_MARKDOWN_CHARS + 100) } })
+  assert.equal(huge.length, MAX_MARKDOWN_CHARS + 1)
+  assert.ok(huge.endsWith('…'))
 })

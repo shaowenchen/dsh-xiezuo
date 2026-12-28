@@ -1346,3 +1346,67 @@ test('an unknown analysis session is recreated and the pending quote is restored
   assert.equal(inserted.length, 1, 'the pending quote is inserted into the recreated session')
   assert.ok(inserted[0].includes('网关 5xx 升了'))
 })
+
+
+test('markdown renders rich content safely and blocks unsafe links and raw HTML', async (t) => {
+  const markdownText = [
+    '## 标题',
+    '',
+    '**粗体** ~~删除~~ `行内代码` [安全](https://example.test/path) [恶意](javascript:alert%281%29) [数据](data:text/html;base64,PHNjcmlwdD4=) [协议](ftp://evil.test/file)',
+    '',
+    '---',
+    '',
+    '- 项目一',
+    '- 项目二',
+    '',
+    '```html',
+    '<script>alert(1)</script>',
+    '```',
+    '',
+    '<img src=x onerror=alert(1)>',
+    '![tracker](https://tracker.example/pixel.png)',
+  ].join('\n')
+  const messages = [
+    {
+      id: 'md-safe-1',
+      chatId: 'c1',
+      senderId: 'u1',
+      senderType: 'user',
+      senderName: '张三',
+      type: 'markdown',
+      text: '安全 Markdown 渲染',
+      sendTime: Date.now() - 10000,
+      quoteText: '',
+      self: false,
+      pending: false,
+      media: [],
+      markdown: true,
+      markdownText,
+    },
+  ]
+  const host = setupFetch(makeState(), messages)
+  const rendered = await renderPanel(makeState(), null)
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+  const markdown = rendered.container.querySelector('.dxz-markdown')
+  assert.ok(markdown)
+  assert.match(markdown.querySelector('.dxz-md-heading').textContent, /标题/)
+  assert.ok(markdown.querySelector('strong'))
+  assert.ok(markdown.querySelector('del.dxz-md-del'))
+  assert.ok(markdown.querySelector('code.dxz-md-code'))
+  assert.ok(markdown.querySelector('hr.dxz-md-hr'))
+  assert.equal(markdown.querySelectorAll('ul li').length, 2)
+  assert.match(markdown.querySelector('pre code').textContent, /<script>alert\(1\)<\/script>/)
+  const links = [...markdown.querySelectorAll('a')]
+  assert.equal(links.length, 1, 'only safe protocols become clickable links')
+  assert.equal(links[0].getAttribute('href'), 'https://example.test/path')
+  assert.equal(links[0].getAttribute('rel'), 'noopener noreferrer nofollow')
+  assert.equal(links[0].getAttribute('referrerpolicy'), 'no-referrer')
+  assert.equal(markdown.querySelector('script'), null, 'raw script tags are not injected')
+  assert.equal(markdown.querySelector('img'), null, 'raw HTML and markdown images do not create image elements')
+  assert.match(markdown.textContent, /<img src=x onerror=alert\(1\)>/)
+  assert.match(markdown.textContent, /tracker/)
+})
