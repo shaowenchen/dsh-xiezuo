@@ -41,6 +41,11 @@ Open **Xiezuo** in the DSH sidebar:
   domain** field, refresh interval, history lookback, a **local persistence
   cache** switch and a **Clear local cache** button, plus live connection
   status, cache/database paths, and a reconnect button.
+- **Mobile** — on narrow screens the chat list and conversation switch to a
+  single pane: the list fills the width and a back button in the conversation
+  header returns to it. Touch targets are enlarged, inputs use a 16px font to
+  avoid mobile zoom, the composer and image preview respect safe-area insets,
+  and images, charts and statistics controls fit the viewport.
 
 ## Install
 

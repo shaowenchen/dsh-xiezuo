@@ -775,3 +775,56 @@ test('rendered images hide their [图片 name] placeholder text', async (t) => {
   await click(reopened)
   assert.equal(rendered.container.querySelector('.dxz-preview-mask'), null, 'clicking the mask dismisses the preview')
 })
+
+test('mobile layout switches between the chat list and thread with responsive styles', async (t) => {
+  const host = setupFetch(makeState())
+  const rendered = await renderPanel(makeState(), null)
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+  const main = rendered.container.querySelector('.dxz-main')
+  assert.equal(main.getAttribute('data-mobile-view'), 'thread', 'the first chat is selected on load')
+  assert.ok(rendered.container.querySelector('.dxz-list'))
+  assert.ok(rendered.container.querySelector('.dxz-thread-head'))
+
+  const style = document.querySelector('style[data-dsh-xiezuo]')
+  assert.ok(style, 'responsive styles are installed')
+  const css = style.textContent
+  assert.match(css, /@media \(max-width:760px\)/)
+  assert.match(css, /@media \(max-width:420px\)/)
+  assert.match(css, /\.dxz-main\[data-mobile-view=list\] \.dxz-thread\{display:none\}/)
+  assert.match(css, /\.dxz-main\[data-mobile-view=thread\] \.dxz-list\{display:none\}/)
+  assert.match(css, /\.dxz-mobile-back\{display:inline-flex/)
+  assert.match(css, /\.dxz-input\{font-size:16px/)
+  assert.match(css, /\.dxz-textarea\{font-size:16px/)
+  assert.match(css, /\.dxz-st-toolbar>\.dxz-btn\{flex:1 1 100%\}/)
+  assert.match(css, /\.dxz-st-filters\{flex:1 1 100%;margin-left:0;flex-direction:column;align-items:stretch/)
+  assert.match(css, /\.dxz-preview-btn\{width:44px;height:44px/)
+  assert.match(css, /env\(safe-area-inset-bottom/)
+
+  const click = async (element) => {
+    await act(async () => {
+      element.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+    })
+    await flush()
+  }
+
+  const back = rendered.container.querySelector('.dxz-mobile-back')
+  assert.ok(back, 'thread header has a mobile back button')
+  assert.equal(back.getAttribute('type'), 'button')
+  assert.equal(back.getAttribute('aria-label'), '会话列表')
+
+  await click(back)
+  assert.equal(main.getAttribute('data-mobile-view'), 'list')
+  assert.equal(
+    rendered.container.querySelector('.dxz-chat').getAttribute('data-active'),
+    'true',
+    'the active chat stays highlighted in the mobile list',
+  )
+  assert.ok(rendered.container.querySelector('.dxz-thread'), 'the thread remains mounted but is hidden by CSS')
+
+  await click(rendered.container.querySelector('.dxz-chat'))
+  assert.equal(main.getAttribute('data-mobile-view'), 'thread')
+})
