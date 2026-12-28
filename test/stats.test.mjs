@@ -135,6 +135,8 @@ test('summary prompt is built from the filtered messages and includes all dimens
   })
   assert.equal(filtered.messages, 1)
   assert.ok(filtered.prompt.includes('群一'))
+  assert.match(filtered.prompt, /群聊「群一」/)
+  assert.ok(filtered.prompt.includes('总结该群'))
   assert.ok(filtered.prompt.includes('张三'))
   assert.ok(!filtered.prompt.includes('message m2'))
   const limited = buildChatSummaryPrompt({

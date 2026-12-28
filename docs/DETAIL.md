@@ -9,6 +9,10 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 - Right: the selected chat's messages with sender names, times, quoted text
   and media labels, plus a composer that sends as the app. Enter sends,
   Shift+Enter inserts a newline.
+- Group chat header: a **Summary** menu summarizes today, this week, or this
+  month from the local cache for that group. Each group gets an independent,
+  reusable DSH session in the first workspace titled
+  `xiezuo-<short group name>` (the group name part is capped in length).
 - Statistics page: period tabs (today/week/month/all), group and person
   filters, overview cards, a trend chart (messages/people/groups), a
   statistical summary by time/person/group and ranked active people/groups;

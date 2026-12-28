@@ -183,6 +183,10 @@ test('host route registers, reports unconfigured state, validates and saves sett
   assert.equal(stats.body.cache?.enabled, true)
   assert.equal(typeof stats.body.cache?.totalBytes, 'number')
 
+  const chatSummary = await call(host, 'POST', { op: 'summarizeChat', period: 'today' })
+  assert.equal(chatSummary.status, 400)
+  assert.match(chatSummary.body.error, /chat id is required/)
+
   const unknown = await call(host, 'POST', { op: 'nope' })
   assert.equal(unknown.status, 400)
   assert.match(unknown.body.error, /unknown op/)

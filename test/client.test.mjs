@@ -270,6 +270,14 @@ function setupFetch(initialState, initialMessages = makeMessages()) {
     if (body.op === 'summarizeStats') {
       return respond({ ok: true, sessionId: 'session-1', title: 'xiezuo-summary' })
     }
+    if (body.op === 'summarizeChat') {
+      return respond({
+        ok: true,
+        sessionId: `group-session-${body.chatId}`,
+        title: 'xiezuo-运维值班群',
+        period: body.period,
+      })
+    }
     if (body.op === 'save') {
       const fresh = makeState()
       currentState = {
@@ -827,4 +835,105 @@ test('mobile layout switches between the chat list and thread with responsive st
 
   await click(rendered.container.querySelector('.dxz-chat'))
   assert.equal(main.getAttribute('data-mobile-view'), 'thread')
+})
+
+
+test('group chat header summarizes today, this week or this month in a group session', async (t) => {
+  const host = setupFetch(makeState())
+  const rendered = await renderPanel(makeState(), null)
+  const opened = []
+  const onOpen = (event) => opened.push(event.detail?.sessionId)
+  dom.window.addEventListener('dsh:open-session', onOpen)
+  t.after(async () => {
+    dom.window.removeEventListener('dsh:open-session', onOpen)
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+
+  const trigger = rendered.container.querySelector('.dxz-summary-btn')
+  assert.ok(trigger, 'group chat header has a summary entry')
+  assert.equal(trigger.getAttribute('aria-haspopup'), 'menu')
+  assert.equal(trigger.getAttribute('aria-expanded'), 'false')
+  assert.match(trigger.textContent, /总结/)
+  assert.equal(rendered.container.querySelector('.dxz-summary-menu'), null)
+
+  const click = async (element) => {
+    await act(async () => {
+      element.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+    })
+    await flush()
+  }
+
+  await click(trigger)
+  let menu = rendered.container.querySelector('.dxz-summary-menu')
+  assert.ok(menu)
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true')
+  const items = [...menu.querySelectorAll('[role=menuitem]')]
+  assert.deepEqual(
+    items.map((item) => item.textContent),
+    ['今天', '本周', '本月'],
+  )
+
+  await act(async () => {
+    dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' }))
+  })
+  await flush()
+  assert.equal(rendered.container.querySelector('.dxz-summary-menu'), null, 'Escape closes the summary menu')
+
+  await click(trigger)
+  menu = rendered.container.querySelector('.dxz-summary-menu')
+  await act(async () => {
+    rendered.container.querySelector('.dxz-search-box').dispatchEvent(
+      new dom.window.MouseEvent('mousedown', { bubbles: true, cancelable: true }),
+    )
+  })
+  await flush()
+  assert.equal(rendered.container.querySelector('.dxz-summary-menu'), null, 'outside click closes the summary menu')
+
+  await click(trigger)
+  const week = [...rendered.container.querySelectorAll('.dxz-summary-item')].find(
+    (item) => item.textContent === '本周',
+  )
+  assert.ok(week)
+  await click(week)
+  assert.ok(
+    host.calls.some((call) => {
+      if (call.init?.method !== 'POST') return false
+      try {
+        const body = JSON.parse(call.init.body)
+        return body.op === 'summarizeChat' && body.chatId === 'c1' && body.period === 'week'
+      } catch {
+        return false
+      }
+    }),
+    'period menu requests a summary for the active group and period',
+  )
+  assert.deepEqual(opened, ['group-session-c1'])
+  assert.equal(rendered.container.querySelector('.dzx-summary-menu'), null)
+  assert.match(rendered.container.querySelector('.dxz-summary-btn').textContent, /总结/)
+})
+
+test('direct chats do not show the group summary entry', async (t) => {
+  const state = makeState({
+    chats: [
+      {
+        id: 'c9',
+        name: '张三',
+        type: 'single',
+        lastMessage: '你好',
+        lastTime: 1000,
+        unread: 0,
+      },
+    ],
+  })
+  const host = setupFetch(state)
+  const rendered = await renderPanel(state, null)
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+  assert.ok(rendered.container.querySelector('.dxz-thread-head'))
+  assert.equal(rendered.container.querySelector('.dxz-summary-wrap'), null)
 })

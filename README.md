@@ -27,6 +27,11 @@ Open **Xiezuo** in the DSH sidebar:
   keys for quick scrolling through long threads. The header search box finds
   text in the loaded messages of the chat, highlights every match, and steps
   through matches with up/down (Enter / Shift+Enter).
+- **Group summary** — in a group chat's header, the **Summary** menu summarizes
+  today, this week, or this month. The prompt is built from the locally cached
+  messages of that group only, and each group keeps its own DSH session in the
+  first workspace, titled `xiezuo-<short group name>` (the group part is capped
+  so titles stay short). Later summaries for the same group reuse that session.
 - **Statistics** (bar-chart icon) — a statistics page over the locally cached
   messages: period tabs (today / this week / this month / all), group and
   person filters, overview cards, a trend chart (messages / people / groups),
