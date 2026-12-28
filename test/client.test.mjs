@@ -1017,7 +1017,7 @@ test('direct chats do not show the group summary entry', async (t) => {
   assert.ok(rendered.container.querySelector('.dxz-thread-head'))
   assert.equal(rendered.container.querySelector('.dxz-summary-wrap'), null)
   assert.equal(rendered.container.querySelector('.dxz-thread-tabs'), null)
-  assert.equal(rendered.container.querySelector('.dxz-msg-action'), null)
+  assert.equal(rendered.container.querySelector('.dxz-meta button'), null)
 })
 
 test('a floating jump icon appears when scrolled up and returns to the latest message', async (t) => {
@@ -1133,6 +1133,7 @@ test('quoting a group message opens the analysis tab and fills the native compos
   const inserted = []
   const retained = []
   const factoryCalls = []
+  const menu = fakeContextMenus()
   const conversation = {
     input: {
       for: () => ({
@@ -1171,12 +1172,18 @@ test('quoting a group message opens the analysis tab and fills the native compos
     })
   }
   const host = setupFetch(makeState())
-  const rendered = await renderPanel(makeState(), null, {
-    sessionsService: fakeSessions,
-    conversationService: conversation,
-    renderFactorySlot: fakeRenderFactorySlot,
-    SessionProvider: FakeSessionProvider,
-  })
+  const rendered = await renderPanel(
+    makeState(),
+    null,
+    {
+      useContextMenu: menu.useContextMenu,
+      sessionsService: fakeSessions,
+      conversationService: conversation,
+      renderFactorySlot: fakeRenderFactorySlot,
+      SessionProvider: FakeSessionProvider,
+    },
+    { contextMenus: menu.service },
+  )
   t.after(async () => {
     host.restore()
     await rendered.unmount()
@@ -1189,14 +1196,29 @@ test('quoting a group message opens the analysis tab and fills the native compos
   assert.ok(chatTab && analysisTab)
   assert.equal(chatTab.getAttribute('aria-selected'), 'true')
 
-  const actions = [...rendered.container.querySelectorAll('.dxz-msg-action')]
-  assert.ok(actions.length >= 2)
-  assert.equal(actions[0].getAttribute('aria-label'), 'Analyze message')
-  await act(async () => {
-    actions[0].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
-  })
-  await flush()
-  await flush()
+  const quoteByMenu = async (messageId) => {
+    const message = rendered.container.querySelector(`.dxz-msg[data-msg-id="${messageId}"]`)
+    assert.ok(message)
+    await act(async () => {
+      message.dispatchEvent(
+        new dom.window.MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 12,
+          clientY: 12,
+        }),
+      )
+    })
+    const target = menu.opened.at(-1).target
+    const analyze = menu.resolve(target).find((action) => action.id === 'analyze')
+    assert.ok(analyze)
+    await act(async () => {
+      analyze.run()
+    })
+    await flush()
+    await flush()
+  }
+  await quoteByMenu('m1')
 
   assert.ok(
     host.calls.some((call) => {
@@ -1258,10 +1280,7 @@ test('quoting a group message opens the analysis tab and fills the native compos
   assert.equal(inserted.length, 1, 'the previous quote is not inserted twice')
 
   await click(chatTab)
-  const secondAction = [...rendered.container.querySelectorAll('.dxz-msg-action')][1]
-  await click(secondAction)
-  await flush()
-  await flush()
+  await quoteByMenu('m2')
   assert.equal(analysisCalls(), 1, 'additional quotes reuse the group analysis session')
   assert.equal(inserted.length, 2)
   assert.ok(inserted[1].text.includes('变更公告'))
@@ -1313,23 +1332,37 @@ test('an unknown analysis session is recreated and the pending quote is restored
     React.createElement('div', { className: 'mock-session-provider' }, children)
   const fakeRenderFactorySlot = () =>
     React.createElement('div', { className: 'mock-native-conversation' })
+  const menu = fakeContextMenus()
   const host = setupFetch(makeState())
-  const rendered = await renderPanel(makeState(), null, {
-    sessionsService: fakeSessions,
-    conversationService: conversation,
-    renderFactorySlot: fakeRenderFactorySlot,
-    SessionProvider: FakeSessionProvider,
-  })
+  const rendered = await renderPanel(
+    makeState(),
+    null,
+    {
+      useContextMenu: menu.useContextMenu,
+      sessionsService: fakeSessions,
+      conversationService: conversation,
+      renderFactorySlot: fakeRenderFactorySlot,
+      SessionProvider: FakeSessionProvider,
+    },
+    { contextMenus: menu.service },
+  )
   t.after(async () => {
     host.restore()
     await rendered.unmount()
   })
   await flush()
 
-  const action = rendered.container.querySelector('.dxz-msg-action')
-  assert.ok(action)
+  const message = rendered.container.querySelector('.dxz-msg')
+  assert.ok(message)
   await act(async () => {
-    action.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+    message.dispatchEvent(
+      new dom.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true }),
+    )
+  })
+  const analyze = menu.resolve(menu.opened[0].target).find((action) => action.id === 'analyze')
+  assert.ok(analyze)
+  await act(async () => {
+    analyze.run()
   })
   await flush()
   await flush()

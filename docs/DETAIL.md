@@ -19,14 +19,14 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   safe links). Raw HTML remains escaped text, only http/https/mailto links are
   anchors with `noopener noreferrer nofollow`, markdown images do not trigger
   network fetches, and input is length-capped; no HTML injection path exists.
-- Group chat analysis and quotes: each group message exposes an icon-only
-  Quote/Analyze action with an English tooltip. It opens an in-panel Analysis
-  tab that embeds the native DSH conversation and composer through
-  `sessions.retain` + `SessionProvider` + `conversation.content`, inserting the
-  quoted message as a composer quote rather than sending a summary or leaving
-  the panel. The per-group analysis session lives in the first workspace with
-  title `xiezuo-<short group>-分析` and is recreated when DSH reports an unknown
-  session.
+- Group chat analysis and quotes: right-click a message and choose Quote for
+  analysis (the sender meta row itself stays clean without an inline quote
+  icon). It opens an in-panel Analysis tab that embeds the native DSH
+  conversation and composer through `sessions.retain` + `SessionProvider` +
+  `conversation.content`, inserting the quoted message as a composer quote
+  rather than sending a summary or leaving the panel. The per-group analysis
+  session lives in the first workspace with title `xiezuo-<short group>-分析`
+  and is recreated when DSH reports an unknown session.
 - Context menus use the DSH shared `contextMenus` service with custom target
   families for group rows (`xiezuoChat`) and message rows (`xiezuoMessage`).
   Group actions: Analyze group, Summarize (Today/This week/All submenu), Chat
