@@ -254,6 +254,9 @@ function setupFetch(initialState, initialMessages = makeMessages()) {
     if (body.op === 'stats') {
       return respond({ ok: true, stats: makeStats(body.period || 'today') })
     }
+    if (body.op === 'summarizeStats') {
+      return respond({ ok: true, sessionId: 'session-1', title: 'xiezuo-summary' })
+    }
     if (body.op === 'save') {
       const fresh = makeState()
       currentState = {
@@ -546,7 +549,7 @@ test('statistics page renders overview, chart, dimensions and period filters', a
   assert.ok(rendered.container.querySelector('.dxz-st-cards'), 'overview cards render')
   assert.ok(rendered.container.querySelector('.dxz-st-chart-body'), 'chart renders')
   assert.ok(rendered.container.querySelector('.dxz-st-rows'), 'dimension lists render')
-  assert.match(rendered.container.textContent, /综合总结/)
+  assert.match(rendered.container.textContent, /统计摘要/)
   assert.match(rendered.container.textContent, /张三/)
   const weekTab = [...rendered.container.querySelectorAll('.dxz-st-tab')].find((button) =>
     button.textContent.includes('本周'),
@@ -568,4 +571,30 @@ test('statistics page renders overview, chart, dimensions and period filters', a
     }),
     'period switch requests statistics for the new period',
   )
+  const opened = []
+  const onOpen = (event) => opened.push(event.detail?.sessionId)
+  dom.window.addEventListener('dsh:open-session', onOpen)
+  t.after(() => dom.window.removeEventListener('dsh:open-session', onOpen))
+  const summaryButton = [...rendered.container.querySelectorAll('button')].find(
+    (button) => button.textContent.trim() === '总结',
+  )
+  assert.ok(summaryButton, 'Summary button exists')
+  await act(async () => {
+    summaryButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+  })
+  await flush()
+  assert.ok(
+    host.calls.some((call) => {
+      if (call.init?.method !== 'POST') return false
+      try {
+        const body = JSON.parse(call.init.body)
+        return body.op === 'summarizeStats' && body.period === 'week'
+      } catch {
+        return false
+      }
+    }),
+    'Summary requests a DSH summary session for the current filter',
+  )
+  assert.deepEqual(opened, ['session-1'])
+  assert.match(rendered.container.textContent, /已打开总结会话/)
 })

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildChatStats, localDateKey } from '../lib/stats.js'
+import { buildChatStats, buildChatSummaryPrompt, localDateKey } from '../lib/stats.js'
 
 const NOW = new Date(2026, 11, 29, 12, 0, 0).getTime()
 
@@ -101,4 +101,50 @@ test('invalid period falls back to today and empty data is safe', () => {
   assert.equal(empty.overview.peakBucket, null)
   assert.deepEqual(empty.people, [])
   assert.equal(localDateKey(new Date(2026, 11, 29, 12, 0)), '2026-12-29')
+})
+
+test('summary prompt is built from the filtered messages and includes all dimensions', () => {
+  const { messages, chats } = fixture()
+  const built = buildChatSummaryPrompt({
+    messages,
+    chats,
+    period: 'today',
+    now: NOW,
+    maxChars: 10000,
+    maxMessages: 100,
+  })
+  assert.equal(built.period, 'today')
+  assert.equal(built.messages, 4)
+  assert.equal(built.included, 4)
+  assert.equal(built.truncated, false)
+  assert.ok(built.prompt.includes('按时间、人、群三个维度'))
+  assert.ok(built.prompt.includes('统计'))
+  assert.ok(built.prompt.includes('message m1'))
+  assert.ok(built.prompt.includes('message m4'))
+  assert.ok(built.prompt.includes('张三'))
+  assert.ok(built.prompt.includes('群一'))
+  assert.ok(built.prompt.includes('当前') === false)
+  assert.ok(built.prompt.includes('全部群聊'))
+  const filtered = buildChatSummaryPrompt({
+    messages,
+    chats,
+    period: 'today',
+    groupId: 'c1',
+    senderId: 'u1',
+    now: NOW,
+  })
+  assert.equal(filtered.messages, 1)
+  assert.ok(filtered.prompt.includes('群一'))
+  assert.ok(filtered.prompt.includes('张三'))
+  assert.ok(!filtered.prompt.includes('message m2'))
+  const limited = buildChatSummaryPrompt({
+    messages,
+    chats,
+    period: 'today',
+    now: NOW,
+    maxMessages: 2,
+  })
+  assert.equal(limited.included, 2)
+  assert.equal(limited.truncated, true)
+  assert.ok(limited.prompt.includes('优先保留较新的消息'))
 })

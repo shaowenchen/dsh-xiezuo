@@ -30,8 +30,11 @@ Open **Xiezuo** in the DSH sidebar:
 - **Statistics** (bar-chart icon) — a statistics page over the locally cached
   messages: period tabs (today / this week / this month / all), group and
   person filters, overview cards, a trend chart (messages / people / groups),
-  an overall summary by time, person and group, and ranked active people and
-  groups that can be clicked to filter.
+  a statistical summary by time, person and group, and ranked active people
+  and groups that can be clicked to filter. Its **Summary** button reads the
+  currently filtered data from the local SQLite cache, creates or reuses a DSH
+  session titled `xiezuo-summary`, sends the summary prompt for the time /
+  person / group dimensions, and opens that session.
 - **App settings** (gear icon) — app id, app secret, one **open platform
   domain** field, refresh interval, history lookback, a **local persistence
   cache** switch and a **Clear local cache** button, plus live connection
@@ -100,7 +103,8 @@ so the running bridge reconnects with the new values immediately.
 3. Type in the composer and press `Enter` to send as the app; `Shift+Enter`
    inserts a newline.
 4. Use the bar-chart icon to open **Statistics** and summarize cached messages
-   by time, person and group.
+   by time, person and group; the **Summary** button runs that summary in a DSH
+   session created from the locally cached data.
 5. Use the gear icon to edit the app configuration, toggle local persistence,
    clear the cache, or reconnect.
 

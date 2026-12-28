@@ -10,9 +10,11 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   and media labels, plus a composer that sends as the app. Enter sends,
   Shift+Enter inserts a newline.
 - Statistics page: period tabs (today/week/month/all), group and person
-  filters, overview cards, a trend chart (messages/people/groups), summary
-  by time/person/group and ranked active people/groups; all figures use the
-  locally cached messages.
+  filters, overview cards, a trend chart (messages/people/groups), a
+  statistical summary by time/person/group and ranked active people/groups;
+  all figures use the locally cached messages. **Summary** reads the current
+  filter from the local SQLite cache, creates/reuses the `xiezuo-summary` DSH
+  session with the chat-summary prompt, and opens it.
 - App settings: app id, app secret, one open-platform domain (the API base
   `https://<domain>` and event WebSocket `ws://<domain>/v7/event/ws` are
   derived; `http://`/`https://` inputs are honoured), chat-list refresh
