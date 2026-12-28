@@ -1,0 +1,104 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { buildChatStats, localDateKey } from '../lib/stats.js'
+
+const NOW = new Date(2026, 11, 29, 12, 0, 0).getTime()
+
+function msg(id, chatId, senderId, senderType, senderName, date, extra = {}) {
+  return {
+    id,
+    chatId,
+    senderId,
+    senderType,
+    senderName,
+    type: 'text',
+    text: `message ${id}`,
+    sendTime: date.getTime(),
+    ...extra,
+  }
+}
+
+function fixture() {
+  return {
+    chats: [
+      { id: 'c1', name: '群一', type: 'group' },
+      { id: 'c2', name: '群二', type: 'group' },
+    ],
+    messages: [
+      msg('m1', 'c1', 'u1', 'user', '张三', new Date(2026, 11, 29, 9, 0)),
+      msg('m2', 'c1', 'u2', 'user', '李四', new Date(2026, 11, 29, 10, 0)),
+      msg('m3', 'c2', 'u1', 'user', '张三', new Date(2026, 11, 29, 10, 30)),
+      msg('m4', 'c2', 'app1', 'sp', '告警机器人', new Date(2026, 11, 29, 11, 0)),
+      msg('m5', 'c1', 'u2', 'user', '李四', new Date(2026, 11, 28, 15, 0)),
+      msg('m6', 'c2', 'u1', 'user', '张三', new Date(2026, 11, 21, 8, 0)),
+      msg('m7', 'c1', 'u1', 'user', '张三', new Date(2026, 11, 29, 12, 0), { pending: true }),
+      msg('m8', 'c1', 'u1', 'user', '张三', new Date(2026, 11, 29, 12, 0), { sendTime: 0 }),
+    ],
+  }
+}
+
+test('today statistics group by hour, person and chat', () => {
+  const { messages, chats } = fixture()
+  const stats = buildChatStats({ messages, chats, period: 'today', now: NOW })
+  assert.equal(stats.start, new Date(2026, 11, 29, 0, 0).getTime())
+  assert.equal(stats.overview.messages, 4)
+  assert.equal(stats.overview.humanMessages, 3)
+  assert.equal(stats.overview.botMessages, 1)
+  assert.equal(stats.overview.people, 2)
+  assert.equal(stats.overview.groups, 2)
+  assert.equal(stats.overview.activeDays, 1)
+  assert.equal(stats.overview.activeHours, 3)
+  assert.equal(stats.buckets.length, 13)
+  assert.equal(stats.buckets[9].messages, 1)
+  assert.equal(stats.buckets[10].messages, 2)
+  assert.equal(stats.buckets[10].people, 2)
+  assert.equal(stats.buckets[11].groups, 1)
+  assert.equal(stats.overview.peakBucket.messages, 2)
+  assert.equal(stats.overview.peakHour.hour, 10)
+  assert.equal(stats.overview.peakHour.count, 2)
+  assert.deepEqual(stats.people.map((person) => [person.id, person.count, person.groups]), [
+    ['u1', 2, 2],
+    ['u2', 1, 1],
+  ])
+  assert.equal(stats.people[0].share, 2 / 3)
+  assert.deepEqual(stats.groups.map((group) => [group.id, group.count, group.people]), [
+    ['c1', 2, 2],
+    ['c2', 2, 1],
+  ])
+})
+
+test('week/month/all include older messages and filters narrow every dimension', () => {
+  const { messages, chats } = fixture()
+  const week = buildChatStats({ messages, chats, period: 'week', now: NOW })
+  assert.equal(week.overview.messages, 5)
+  assert.equal(week.overview.activeDays, 2)
+  assert.ok(week.buckets.length >= 2)
+  const month = buildChatStats({ messages, chats, period: 'month', now: NOW })
+  assert.equal(month.overview.messages, 6)
+  const all = buildChatStats({ messages, chats, period: 'all', now: NOW })
+  assert.equal(all.overview.messages, 6)
+
+  const group = buildChatStats({ messages, chats, period: 'today', groupId: 'c1', now: NOW })
+  assert.equal(group.overview.messages, 2)
+  assert.equal(group.overview.people, 2)
+  assert.equal(group.overview.groups, 1)
+  assert.equal(group.filters.groupName, '群一')
+  assert.equal(group.filterOptions.groups.length, 2, 'filter options stay period-wide')
+
+  const person = buildChatStats({ messages, chats, period: 'today', senderId: 'u1', now: NOW })
+  assert.equal(person.overview.messages, 2)
+  assert.equal(person.overview.botMessages, 0)
+  assert.equal(person.overview.groups, 2)
+  assert.deepEqual(person.groups.map((item) => item.id), ['c1', 'c2'])
+})
+
+test('invalid period falls back to today and empty data is safe', () => {
+  const { messages, chats } = fixture()
+  const fallback = buildChatStats({ messages, chats, period: 'nope', now: NOW })
+  assert.equal(fallback.period, 'today')
+  const empty = buildChatStats({ messages: [], chats: [], period: 'all', now: NOW })
+  assert.equal(empty.overview.messages, 0)
+  assert.equal(empty.overview.peakBucket, null)
+  assert.deepEqual(empty.people, [])
+  assert.equal(localDateKey(new Date(2026, 11, 29, 12, 0)), '2026-12-29')
+})

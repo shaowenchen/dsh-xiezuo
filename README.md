@@ -27,6 +27,11 @@ Open **Xiezuo** in the DSH sidebar:
   keys for quick scrolling through long threads. The header search box finds
   text in the loaded messages of the chat, highlights every match, and steps
   through matches with up/down (Enter / Shift+Enter).
+- **Statistics** (bar-chart icon) — a statistics page over the locally cached
+  messages: period tabs (today / this week / this month / all), group and
+  person filters, overview cards, a trend chart (messages / people / groups),
+  an overall summary by time, person and group, and ranked active people and
+  groups that can be clicked to filter.
 - **App settings** (gear icon) — app id, app secret, one **open platform
   domain** field, refresh interval, history lookback, a **local persistence
   cache** switch and a **Clear local cache** button, plus live connection
@@ -94,7 +99,9 @@ so the running bridge reconnects with the new values immediately.
    messages.
 3. Type in the composer and press `Enter` to send as the app; `Shift+Enter`
    inserts a newline.
-4. Use the gear icon to edit the app configuration, toggle local persistence,
+4. Use the bar-chart icon to open **Statistics** and summarize cached messages
+   by time, person and group.
+5. Use the gear icon to edit the app configuration, toggle local persistence,
    clear the cache, or reconnect.
 
 The chat list is built from the configured app's conversations and recent

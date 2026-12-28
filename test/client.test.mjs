@@ -162,6 +162,49 @@ function makeMessages() {
   ]
 }
 
+function makeStats(period = 'today') {
+  const now = Date.now()
+  return {
+    period,
+    start: now - 3600000,
+    end: now,
+    now,
+    filters: { groupId: '', senderId: '', groupName: '', senderName: '' },
+    overview: {
+      messages: 12,
+      humanMessages: 9,
+      botMessages: 3,
+      people: 2,
+      groups: 1,
+      activeDays: 1,
+      activeHours: 2,
+      firstAt: now - 3600000,
+      lastAt: now,
+      peakBucket: { key: 'x', start: now - 1800000, messages: 7, userMessages: 5, botMessages: 2, people: 2, groups: 1 },
+      peakHour: { hour: 10, count: 7 },
+      peakDay: { key: '2026-12-29', count: 12 },
+    },
+    buckets: [
+      { key: 'h9', start: now - 3600000, messages: 5, userMessages: 4, botMessages: 1, people: 2, groups: 1 },
+      { key: 'h10', start: now - 1800000, messages: 7, userMessages: 5, botMessages: 2, people: 2, groups: 1 },
+    ],
+    people: [
+      { id: 'u1', name: '张三', count: 6, groups: 1, lastAt: now, share: 2 / 3 },
+      { id: 'u2', name: '李四', count: 3, groups: 1, lastAt: now - 60000, share: 1 / 3 },
+    ],
+    groups: [
+      { id: 'c1', name: '运维值班群', type: 'group', count: 12, humanMessages: 9, botMessages: 3, people: 2, lastAt: now, share: 1 },
+    ],
+    filterOptions: {
+      groups: [{ id: 'c1', name: '运维值班群', type: 'group', count: 12 }],
+      people: [
+        { id: 'u1', name: '张三', count: 6 },
+        { id: 'u2', name: '李四', count: 3 },
+      ],
+    },
+  }
+}
+
 function setupFetch(initialState, initialMessages = makeMessages()) {
   const calls = []
   const originalFetch = globalThis.fetch
@@ -207,6 +250,9 @@ function setupFetch(initialState, initialMessages = makeMessages()) {
       body.op === 'clearCache'
     ) {
       return respond(currentState)
+    }
+    if (body.op === 'stats') {
+      return respond({ ok: true, stats: makeStats(body.period || 'today') })
     }
     if (body.op === 'save') {
       const fresh = makeState()
@@ -477,5 +523,49 @@ test('settings expose the local cache switch and clear-cache action', async (t) 
       }
     }),
     'clear cache request reached the host',
+  )
+})
+
+
+test('statistics page renders overview, chart, dimensions and period filters', async (t) => {
+  const host = setupFetch(makeState())
+  const rendered = await renderPanel(makeState(), null)
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+  const statsButton = rendered.container.querySelector('button[aria-label="统计"]')
+  assert.ok(statsButton, 'statistics button exists')
+  await act(async () => {
+    statsButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+  })
+  await flush()
+  await flush()
+  assert.match(rendered.container.textContent, /群聊统计/)
+  assert.ok(rendered.container.querySelector('.dxz-st-cards'), 'overview cards render')
+  assert.ok(rendered.container.querySelector('.dxz-st-chart-body'), 'chart renders')
+  assert.ok(rendered.container.querySelector('.dxz-st-rows'), 'dimension lists render')
+  assert.match(rendered.container.textContent, /综合总结/)
+  assert.match(rendered.container.textContent, /张三/)
+  const weekTab = [...rendered.container.querySelectorAll('.dxz-st-tab')].find((button) =>
+    button.textContent.includes('本周'),
+  )
+  assert.ok(weekTab)
+  await act(async () => {
+    weekTab.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+  })
+  await flush()
+  assert.ok(
+    host.calls.some((call) => {
+      if (call.init?.method !== 'POST') return false
+      try {
+        const body = JSON.parse(call.init.body)
+        return body.op === 'stats' && body.period === 'week'
+      } catch {
+        return false
+      }
+    }),
+    'period switch requests statistics for the new period',
   )
 })

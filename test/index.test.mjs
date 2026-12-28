@@ -176,6 +176,11 @@ test('host route registers, reports unconfigured state, validates and saves sett
   assert.equal(poll.body.ok, true)
   assert.deepEqual(poll.body.messages, [])
 
+  const stats = await call(host, 'POST', { op: 'stats', period: 'week' })
+  assert.equal(stats.status, 200)
+  assert.equal(stats.body.ok, true)
+  assert.equal(stats.body.stats.period, 'week')
+
   const unknown = await call(host, 'POST', { op: 'nope' })
   assert.equal(unknown.status, 400)
   assert.match(unknown.body.error, /unknown op/)

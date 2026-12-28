@@ -9,6 +9,10 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 - Right: the selected chat's messages with sender names, times, quoted text
   and media labels, plus a composer that sends as the app. Enter sends,
   Shift+Enter inserts a newline.
+- Statistics page: period tabs (today/week/month/all), group and person
+  filters, overview cards, a trend chart (messages/people/groups), summary
+  by time/person/group and ranked active people/groups; all figures use the
+  locally cached messages.
 - App settings: app id, app secret, one open-platform domain (the API base
   `https://<domain>` and event WebSocket `ws://<domain>/v7/event/ws` are
   derived; `http://`/`https://` inputs are honoured), chat-list refresh
