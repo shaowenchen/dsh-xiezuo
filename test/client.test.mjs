@@ -889,7 +889,10 @@ test('group chat header summarizes today, a week or all in a group session', asy
   assert.ok(trigger, 'group chat header has a summary entry')
   assert.equal(trigger.getAttribute('aria-haspopup'), 'menu')
   assert.equal(trigger.getAttribute('aria-expanded'), 'false')
-  assert.match(trigger.textContent, /总结/)
+  assert.equal(trigger.getAttribute('aria-label'), '总结')
+  assert.match(trigger.getAttribute('title'), /选择当天、一周或全部/)
+  assert.ok(trigger.querySelector('svg'), 'the summary entry is an icon button')
+  assert.equal(trigger.textContent.trim(), '', 'the summary entry has no visible text label')
   assert.equal(rendered.container.querySelector('.dxz-summary-menu'), null)
 
   const click = async (element) => {
@@ -944,8 +947,8 @@ test('group chat header summarizes today, a week or all in a group session', asy
     'period menu requests a summary for the active group and period',
   )
   assert.deepEqual(opened, ['group-session-c1'])
-  assert.equal(rendered.container.querySelector('.dzx-summary-menu'), null)
-  assert.match(rendered.container.querySelector('.dxz-summary-btn').textContent, /总结/)
+  assert.equal(rendered.container.querySelector('.dxz-summary-menu'), null)
+  assert.equal(rendered.container.querySelector('.dxz-summary-btn').getAttribute('aria-label'), '总结')
 })
 
 test('direct chats do not show the group summary entry', async (t) => {
