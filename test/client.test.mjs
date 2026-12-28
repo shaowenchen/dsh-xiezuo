@@ -1105,9 +1105,9 @@ test('all icon controls are icon-only with English hover and aria labels', async
     }
   }
 
-  checkButtons(rendered.container, 'chat', ['.dxz-chat'])
+  checkButtons(rendered.container, 'chat', ['.dxz-chat', '.dxz-thread-tab'])
   await click(rendered.container.querySelector('.dxz-summary-btn'))
-  checkButtons(rendered.container, 'chat with summary menu', ['.dxz-chat', '.dxz-summary-item'])
+  checkButtons(rendered.container, 'chat with summary menu', ['.dxz-chat', '.dxz-summary-item', '.dxz-thread-tab'])
   await act(async () => {
     dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' }))
   })
@@ -1195,6 +1195,8 @@ test('quoting a group message opens the analysis tab and fills the native compos
   const analysisTab = rendered.container.querySelector('.dxz-thread-tab[aria-label="Analysis"]')
   assert.ok(chatTab && analysisTab)
   assert.equal(chatTab.getAttribute('aria-selected'), 'true')
+  assert.equal(chatTab.textContent, '群聊')
+  assert.equal(analysisTab.textContent, '分析')
 
   const quoteByMenu = async (messageId) => {
     const message = rendered.container.querySelector(`.dxz-msg[data-msg-id="${messageId}"]`)
