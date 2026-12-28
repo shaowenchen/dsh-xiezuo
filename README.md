@@ -57,9 +57,9 @@ Open **Xiezuo** in the DSH sidebar:
   avoid mobile zoom, the composer and image preview respect safe-area insets,
   and images, charts and statistics controls fit the viewport.
 - **Icon controls** — navigation and action buttons (back, refresh, settings,
-  statistics, search, summary, send, copy/clear, save/reconnect) are icon-only
-  with hover tooltips and accessible labels; tabs, lists and menus keep visible
-  text labels.
+  statistics, search, summary, send, copy/clear, save/reconnect, cache switch)
+  are icon-only with English hover tooltips and accessible labels; tabs, lists
+  and menus keep visible text labels.
 
 ## Install
 

@@ -359,10 +359,10 @@ test('panel lists chats, shows messages and sends from the composer', async (t) 
     setter.call(textarea, '请检查网关')
     textarea.dispatchEvent(new dom.window.Event('input', { bubbles: true }))
   })
-  const sendButton = rendered.container.querySelector('button[aria-label="发送"]')
+  const sendButton = rendered.container.querySelector('button[aria-label="Send"]')
   assert.ok(sendButton, 'send icon button is present')
   assert.equal(sendButton.textContent.trim(), '', 'the send button is icon-only')
-  assert.equal(sendButton.getAttribute('title'), '发送')
+  assert.equal(sendButton.getAttribute('title'), 'Send')
   assert.ok(sendButton.querySelector('svg'))
   await act(async () => {
     sendButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
@@ -491,8 +491,8 @@ test('search highlights matches and the minimap appears for long chats', async (
   assert.ok(rendered.container.querySelector('.dxz-minimap'), 'the quick-scroll minimap renders for a long chat')
   const toggle = rendered.container.querySelector('.dxz-search-toggle')
   assert.ok(toggle, 'the history search is a top-right icon toggle')
-  assert.equal(toggle.getAttribute('aria-label'), '搜索聊天记录')
-  assert.equal(toggle.getAttribute('title'), '搜索聊天记录')
+  assert.equal(toggle.getAttribute('aria-label'), 'Search chat history')
+  assert.equal(toggle.getAttribute('title'), 'Search chat history')
   assert.equal(rendered.container.querySelector('.dxz-search-input'), null)
   await act(async () => {
     toggle.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
@@ -551,28 +551,43 @@ test('settings expose the local cache switch and clear-cache action', async (t) 
     await rendered.unmount()
   })
   await flush()
-  const gear = rendered.container.querySelector('button[aria-label="应用设置"]')
+  const gear = rendered.container.querySelector('button[aria-label="App settings"]')
   assert.ok(gear, 'gear button exists')
   await act(async () => {
     gear.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
   })
   await flush()
-  const checkbox = rendered.container.querySelector('.dxz-check-row input[type="checkbox"]')
-  assert.ok(checkbox, 'cache switch checkbox exists')
-  assert.equal(checkbox.checked, true)
+  const cacheSwitch = rendered.container.querySelector('button[role="switch"]')
+  assert.ok(cacheSwitch, 'cache switch is an icon button')
+  assert.equal(cacheSwitch.getAttribute('aria-checked'), 'true')
+  assert.equal(cacheSwitch.getAttribute('aria-label'), 'Disable local cache')
+  assert.equal(cacheSwitch.getAttribute('title'), 'Disable local cache')
+  assert.equal(cacheSwitch.textContent.trim(), '')
+  assert.ok(cacheSwitch.querySelector('svg'))
+  await act(async () => {
+    cacheSwitch.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  })
+  await flush()
+  assert.equal(cacheSwitch.getAttribute('aria-checked'), 'false')
+  assert.equal(cacheSwitch.getAttribute('aria-label'), 'Enable local cache')
+  await act(async () => {
+    cacheSwitch.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  })
+  await flush()
+  assert.equal(cacheSwitch.getAttribute('aria-checked'), 'true')
   const originalConfirm = dom.window.confirm
   dom.window.confirm = () => true
-  for (const label of ['保存并连接', '重新连接', '刷新会话', '清除本地缓存']) {
+  for (const label of ['Save and connect', 'Reconnect', 'Refresh chats', 'Clear local cache']) {
     const action = rendered.container.querySelector(`button[aria-label="${label}"]`)
     assert.ok(action, `${label} icon button exists`)
     assert.equal(action.textContent.trim(), '', `${label} button is icon-only`)
     assert.equal(action.getAttribute('title'), label)
     assert.ok(action.querySelector('svg'))
   }
-  const settingsBack = rendered.container.querySelector('button[aria-label="返回会话"]')
+  const settingsBack = rendered.container.querySelector('button[aria-label="Back to chats"]')
   assert.ok(settingsBack, 'settings back action is an icon button')
   assert.equal(settingsBack.textContent.trim(), '')
-  const clearButton = rendered.container.querySelector('button[aria-label="清除本地缓存"]')
+  const clearButton = rendered.container.querySelector('button[aria-label="Clear local cache"]')
   assert.ok(clearButton, 'clear cache button exists')
   await act(async () => {
     clearButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
@@ -600,7 +615,7 @@ test('statistics page renders overview, chart, dimensions and period filters', a
     await rendered.unmount()
   })
   await flush()
-  const statsButton = rendered.container.querySelector('button[aria-label="统计"]')
+  const statsButton = rendered.container.querySelector('button[aria-label="Statistics"]')
   assert.ok(statsButton, 'statistics button exists')
   await act(async () => {
     statsButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
@@ -637,10 +652,10 @@ test('statistics page renders overview, chart, dimensions and period filters', a
   const onOpen = (event) => opened.push(event.detail?.sessionId)
   dom.window.addEventListener('dsh:open-session', onOpen)
   t.after(() => dom.window.removeEventListener('dsh:open-session', onOpen))
-  const summaryButton = rendered.container.querySelector('button[aria-label="总结"]')
+  const summaryButton = rendered.container.querySelector('button[aria-label="Summary"]')
   assert.ok(summaryButton, 'Summary icon button exists')
   assert.equal(summaryButton.textContent.trim(), '', 'the Summary button is icon-only')
-  assert.match(summaryButton.getAttribute('title'), /从本地数据库读取/)
+  assert.equal(summaryButton.getAttribute('title'), 'Summary')
   assert.ok(summaryButton.querySelector('svg'))
   await act(async () => {
     summaryButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
@@ -662,14 +677,14 @@ test('statistics page renders overview, chart, dimensions and period filters', a
   assert.match(rendered.container.textContent, /已打开总结会话/)
   assert.match(rendered.container.textContent, /本地缓存/)
   assert.match(rendered.container.textContent, /6\.00 KB/)
-  const copyButton = rendered.container.querySelector('button[aria-label="复制摘要"]')
+  const copyButton = rendered.container.querySelector('button[aria-label="Copy summary"]')
   assert.ok(copyButton, 'copy summary icon button exists')
   assert.equal(copyButton.textContent.trim(), '')
   assert.ok(copyButton.querySelector('svg'))
-  const clearButton = rendered.container.querySelector('button[aria-label="清除缓存"]')
+  const clearButton = rendered.container.querySelector('button[aria-label="Clear cache"]')
   assert.ok(clearButton, 'stats cache clear button exists')
   assert.equal(clearButton.textContent.trim(), '')
-  assert.equal(clearButton.getAttribute('title'), '清除缓存')
+  assert.equal(clearButton.getAttribute('title'), 'Clear cache')
   assert.ok(clearButton.querySelector('svg'))
   const originalConfirm = dom.window.confirm
   dom.window.confirm = () => true
@@ -787,7 +802,7 @@ test('rendered images hide their [图片 name] placeholder text', async (t) => {
   const actions = [...mask.querySelectorAll('.dxz-preview-btn')]
   assert.deepEqual(
     actions.map((button) => button.getAttribute('aria-label')),
-    ['下载图片', '在浏览器中打开', '关闭预览'],
+    ['Download image', 'Open in browser', 'Close preview'],
   )
   assert.ok(actions.every((button) => button.getAttribute('type') === 'button'))
 
@@ -870,7 +885,7 @@ test('mobile layout switches between the chat list and thread with responsive st
   const back = rendered.container.querySelector('.dxz-mobile-back')
   assert.ok(back, 'thread header has a mobile back button')
   assert.equal(back.getAttribute('type'), 'button')
-  assert.equal(back.getAttribute('aria-label'), '会话列表')
+  assert.equal(back.getAttribute('aria-label'), 'Chats')
 
   await click(back)
   assert.equal(main.getAttribute('data-mobile-view'), 'list')
@@ -903,8 +918,8 @@ test('group chat header summarizes today, a week or all in a group session', asy
   assert.ok(trigger, 'group chat header has a summary entry')
   assert.equal(trigger.getAttribute('aria-haspopup'), 'menu')
   assert.equal(trigger.getAttribute('aria-expanded'), 'false')
-  assert.equal(trigger.getAttribute('aria-label'), '总结')
-  assert.match(trigger.getAttribute('title'), /选择当天、一周或全部/)
+  assert.equal(trigger.getAttribute('aria-label'), 'Summary')
+  assert.equal(trigger.getAttribute('title'), 'Summary')
   assert.ok(trigger.querySelector('svg'), 'the summary entry is an icon button')
   assert.equal(trigger.textContent.trim(), '', 'the summary entry has no visible text label')
   assert.equal(rendered.container.querySelector('.dxz-summary-menu'), null)
@@ -962,7 +977,7 @@ test('group chat header summarizes today, a week or all in a group session', asy
   )
   assert.deepEqual(opened, ['group-session-c1'])
   assert.equal(rendered.container.querySelector('.dxz-summary-menu'), null)
-  assert.equal(rendered.container.querySelector('.dxz-summary-btn').getAttribute('aria-label'), '总结')
+  assert.equal(rendered.container.querySelector('.dxz-summary-btn').getAttribute('aria-label'), 'Summary')
 })
 
 test('direct chats do not show the group summary entry', async (t) => {
@@ -1017,8 +1032,8 @@ test('a floating jump icon appears when scrolled up and returns to the latest me
   const jump = wrap.querySelector('.dxz-jump-latest')
   assert.ok(jump, 'scrolling up shows the jump-to-latest icon')
   assert.equal(jump.getAttribute('type'), 'button')
-  assert.equal(jump.getAttribute('aria-label'), '回到最新')
-  assert.equal(jump.getAttribute('title'), '回到最新')
+  assert.equal(jump.getAttribute('aria-label'), 'Jump to latest')
+  assert.equal(jump.getAttribute('title'), 'Jump to latest')
 
   await scroll(1100)
   assert.equal(wrap.querySelector('.dxz-jump-latest'), null, 'returning near the bottom hides the icon')
@@ -1032,4 +1047,67 @@ test('a floating jump icon appears when scrolled up and returns to the latest me
   await flush()
   assert.equal(list.scrollTop, 1200, 'clicking the icon jumps to the newest message')
   assert.equal(wrap.querySelector('.dxz-jump-latest'), null, 'the icon hides once at the bottom')
+})
+
+test('all icon controls are icon-only with English hover and aria labels', async (t) => {
+  const host = setupFetch(makeState())
+  const rendered = await renderPanel(makeState(), null)
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+
+  const click = async (element) => {
+    await act(async () => {
+      element.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+    })
+    await flush()
+  }
+
+  const checkButtons = (scope, where, allowedTextSelectors = []) => {
+    const buttons = [...scope.querySelectorAll('button')]
+    assert.ok(buttons.length > 0, `${where}: buttons present`)
+    for (const button of buttons) {
+      if (button.querySelector('svg')) {
+        assert.equal(button.textContent.trim(), '', `${where}: icon button must not show text`)
+        assert.equal(button.tagName, 'BUTTON')
+        const label = button.getAttribute('aria-label')
+        const title = button.getAttribute('title')
+        assert.ok(label, `${where}: icon button needs aria-label (${button.className})`)
+        assert.ok(title, `${where}: icon button needs a title tooltip (${button.className})`)
+        assert.doesNotMatch(label, /[\u4e00-\u9fff]/, `${where}: aria-label must be English`)
+        assert.doesNotMatch(title, /[\u4e00-\u9fff]/, `${where}: title must be English`)
+      } else {
+        const allowed = allowedTextSelectors.some((selector) => button.matches(selector))
+        assert.ok(
+          allowed,
+          `${where}: unexpected text button "${button.textContent.trim().slice(0, 30)}" (${button.className})`,
+        )
+        assert.ok(button.getAttribute('aria-label'), `${where}: text selection control needs aria-label`)
+      }
+    }
+  }
+
+  checkButtons(rendered.container, 'chat', ['.dxz-chat'])
+  await click(rendered.container.querySelector('.dxz-summary-btn'))
+  checkButtons(rendered.container, 'chat with summary menu', ['.dxz-chat', '.dxz-summary-item'])
+  await act(async () => {
+    dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' }))
+  })
+  await flush()
+
+  await click(rendered.container.querySelector('button[aria-label="App settings"]'))
+  checkButtons(rendered.container, 'settings')
+  await click(rendered.container.querySelector('button[aria-label="Back to chats"]'))
+  await click(rendered.container.querySelector('button[aria-label="Statistics"]'))
+  checkButtons(rendered.container, 'stats', ['.dxz-st-tab', '.dxz-st-metric', '.dxz-st-row'])
+
+  for (const control of rendered.container.querySelectorAll('input[aria-label], textarea[aria-label], select[aria-label]')) {
+    assert.doesNotMatch(
+      control.getAttribute('aria-label'),
+      /[\u4e00-\u9fff]/,
+      `form control aria-label must be English (${control.className})`,
+    )
+  }
 })

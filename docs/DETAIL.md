@@ -37,8 +37,9 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   single pane with a back button in the thread header; touch targets, 16px
   inputs, safe-area padding, and viewport-sized images/charts adapt the panel,
   statistics, settings and image preview for mobile.
-- Navigation and action controls are icon-only buttons with hover tooltips and
-  accessible labels; tabs, lists and menus keep visible text labels.
+- Navigation and action controls (including the cache switch) are icon-only
+  buttons with English hover tooltips and accessible labels; tabs, lists and
+  menus keep visible text labels.
 
 ## Requirements
 
