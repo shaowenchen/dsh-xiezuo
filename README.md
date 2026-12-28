@@ -24,9 +24,11 @@ Open **Xiezuo** in the DSH sidebar:
   Markdown, cached images) and a composer that posts into the chat as the app.
   A slim minimap on the right edge shows a tick per message (colored by
   sender kind) with a draggable thumb, hover preview, and arrow/Page/Home/End
-  keys for quick scrolling through long threads. The header search box finds
-  text in the loaded messages of the chat, highlights every match, and steps
-  through matches with up/down (Enter / Shift+Enter).
+  keys for quick scrolling through long threads. When scrolled away from the
+  bottom, a floating down-arrow button at the lower right jumps back to the
+  newest message. The header search box finds text in the loaded messages of
+  the chat, highlights every match, and steps through matches with up/down
+  (Enter / Shift+Enter).
 - **Group summary** — in a group chat's header, the **Summary** menu summarizes
   today, this week, or this month. The prompt is built from the locally cached
   messages of that group only, and each group keeps its own DSH session in the

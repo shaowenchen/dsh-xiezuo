@@ -810,6 +810,7 @@ test('mobile layout switches between the chat list and thread with responsive st
   assert.match(css, /\.dxz-st-toolbar>\.dxz-btn\{flex:1 1 100%\}/)
   assert.match(css, /\.dxz-st-filters\{flex:1 1 100%;margin-left:0;flex-direction:column;align-items:stretch/)
   assert.match(css, /\.dxz-preview-btn\{width:44px;height:44px/)
+  assert.match(css, /\.dxz-jump-latest\{right:24px;bottom:10px;width:44px;height:44px\}/)
   assert.match(css, /env\(safe-area-inset-bottom/)
 
   const click = async (element) => {
@@ -936,4 +937,49 @@ test('direct chats do not show the group summary entry', async (t) => {
   await flush()
   assert.ok(rendered.container.querySelector('.dxz-thread-head'))
   assert.equal(rendered.container.querySelector('.dxz-summary-wrap'), null)
+})
+
+test('a floating jump icon appears when scrolled up and returns to the latest message', async (t) => {
+  const host = setupFetch(makeState())
+  const rendered = await renderPanel(makeState(), null)
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+
+  const wrap = rendered.container.querySelector('.dxz-messages-wrap')
+  const list = rendered.container.querySelector('.dxz-messages')
+  assert.ok(wrap && list)
+  assert.equal(wrap.querySelector('.dxz-jump-latest'), null, 'no jump icon while at the bottom')
+
+  Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 1200 })
+  Object.defineProperty(list, 'clientHeight', { configurable: true, value: 300 })
+  const scroll = async (top) => {
+    list.scrollTop = top
+    await act(async () => {
+      list.dispatchEvent(new dom.window.Event('scroll'))
+    })
+    await flush()
+  }
+
+  await scroll(100)
+  const jump = wrap.querySelector('.dxz-jump-latest')
+  assert.ok(jump, 'scrolling up shows the jump-to-latest icon')
+  assert.equal(jump.getAttribute('type'), 'button')
+  assert.equal(jump.getAttribute('aria-label'), '回到最新')
+  assert.equal(jump.getAttribute('title'), '回到最新')
+
+  await scroll(1100)
+  assert.equal(wrap.querySelector('.dxz-jump-latest'), null, 'returning near the bottom hides the icon')
+
+  await scroll(100)
+  const jumpAgain = wrap.querySelector('.dxz-jump-latest')
+  assert.ok(jumpAgain)
+  await act(async () => {
+    jumpAgain.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  })
+  await flush()
+  assert.equal(list.scrollTop, 1200, 'clicking the icon jumps to the newest message')
+  assert.equal(wrap.querySelector('.dxz-jump-latest'), null, 'the icon hides once at the bottom')
 })

@@ -28,8 +28,10 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   off wipes local data and keeps only process memory; clearing removes cached
   chats/messages/media without touching app settings.
 - Long threads get a right-edge message minimap (draggable thumb, per-message
-  ticks, hover preview, keyboard scrolling) and a search box that highlights
-  matches and steps through them (search covers loaded/cached messages).
+  ticks, hover preview, keyboard scrolling), a floating down-arrow button that
+  returns to the newest message when scrolled up, and a search box that
+  highlights matches and steps through them (search covers loaded/cached
+  messages).
 - On narrow screens (up to 760px) the chat list and thread switch to a
   single pane with a back button in the thread header; touch targets, 16px
   inputs, safe-area padding, and viewport-sized images/charts adapt the panel,
