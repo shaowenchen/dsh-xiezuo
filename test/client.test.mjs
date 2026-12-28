@@ -1672,6 +1672,7 @@ test('right-clicking a message exposes quote, copy and image actions safely', as
     actions.map((action) => action.label),
     ['询问', '预览', '复制', 'Markdown'],
   )
+  assert.equal(actions.find((action) => action.id === 'analyze').icon, undefined)
   assert.equal(actions.find((action) => action.id === 'copyText').separatorBefore, true)
 
   await act(async () => {
