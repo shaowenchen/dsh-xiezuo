@@ -1532,7 +1532,7 @@ test('right-clicking a group exposes designed actions and opens filtered statist
   )
   assert.deepEqual(
     actions.map((action) => action.label),
-    ['分析群聊', '总结群聊', '群聊统计', '刷新群聊', '复制群名'],
+    ['分析', '总结', '统计', '刷新', '复制'],
   )
   const summarize = actions.find((action) => action.id === 'summarize')
   assert.deepEqual(
@@ -1668,7 +1668,7 @@ test('right-clicking a message exposes quote, copy and image actions safely', as
   )
   assert.deepEqual(
     actions.map((action) => action.label),
-    ['引用并分析', '预览图片', '复制消息', '复制 Markdown'],
+    ['询问', '预览', '复制', 'Markdown'],
   )
   assert.equal(actions.find((action) => action.id === 'copyText').separatorBefore, true)
 

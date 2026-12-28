@@ -59,12 +59,12 @@ Open **Xiezuo** in the DSH sidebar:
   safe links. Raw HTML stays literal text, only `http`/`https`/`mailto` links
   become anchors with `noopener noreferrer nofollow`, Markdown images are not
   auto-fetched, and rendered markdown is length-capped.
-- **Context menus** — right-click a group chat for **Analyze group**,
-  **Summarize group** (Today / This week / All), **Chat statistics** (opens
-  statistics pre-filtered to that group), **Refresh chat** and **Copy chat
-  name**. Right-click a message for **Quote for analysis**, **Preview image**
-  (when the message has an image), **Copy message** and **Copy Markdown**.
-  Menus use the DSH shared context menu with icons and keyboard support.
+- **Context menus** — right-click a group chat for **Analyze**, **Summarize**
+  (Today / Week / All), **Statistics** (pre-filtered to that group), **Refresh**
+  and **Copy** (chat name). Right-click a message for **Ask** (quote for
+  analysis), **Preview** (when the message has an image), **Copy** (message)
+  and **Markdown** (copy Markdown). Menus use the DSH shared context menu with
+  icons and keyboard support.
 - **App settings** (gear icon) — app id, app secret, one **open platform
   domain** field, refresh interval, history lookback, a **local persistence
   cache** switch and a **Clear local cache** button, plus live connection
