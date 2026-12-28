@@ -252,7 +252,20 @@ function setupFetch(initialState, initialMessages = makeMessages()) {
       return respond(currentState)
     }
     if (body.op === 'stats') {
-      return respond({ ok: true, stats: makeStats(body.period || 'today') })
+      return respond({
+        ok: true,
+        stats: makeStats(body.period || 'today'),
+        cache: {
+          enabled: true,
+          dbPath: '/tmp/dsh-xiezuo/xiezuo.db',
+          mediaDir: '/tmp/dsh-xiezuo/media',
+          databaseBytes: 2048,
+          mediaBytes: 4096,
+          mediaFiles: 2,
+          totalBytes: 6144,
+          cachedMessages: 12,
+        },
+      })
     }
     if (body.op === 'summarizeStats') {
       return respond({ ok: true, sessionId: 'session-1', title: 'xiezuo-summary' })
@@ -597,4 +610,103 @@ test('statistics page renders overview, chart, dimensions and period filters', a
   )
   assert.deepEqual(opened, ['session-1'])
   assert.match(rendered.container.textContent, /已打开总结会话/)
+  assert.match(rendered.container.textContent, /本地缓存/)
+  assert.match(rendered.container.textContent, /6\.00 KB/)
+  const clearButton = [...rendered.container.querySelectorAll('button')].find(
+    (button) => button.textContent.trim() === '清除缓存',
+  )
+  assert.ok(clearButton, 'stats cache clear button exists')
+  const originalConfirm = dom.window.confirm
+  dom.window.confirm = () => true
+  try {
+    await act(async () => {
+      clearButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+    })
+    await flush()
+  } finally {
+    dom.window.confirm = originalConfirm
+  }
+  assert.ok(
+    host.calls.some((call) => {
+      if (call.init?.method !== 'POST') return false
+      try {
+        return JSON.parse(call.init.body).op === 'clearCache'
+      } catch {
+        return false
+      }
+    }),
+    'stats cache clear button calls the host clearCache op',
+  )
+})
+
+
+test('rendered images hide their [图片 name] placeholder text', async (t) => {
+  const label = '[图片 demo.png]'
+  const messages = [
+    {
+      id: 'img-1',
+      chatId: 'c1',
+      senderId: 'u1',
+      senderType: 'user',
+      senderName: '张三',
+      type: 'image',
+      text: label,
+      sendTime: Date.now() - 60000,
+      quoteText: '',
+      self: false,
+      pending: false,
+      media: [
+        {
+          type: 'image',
+          name: 'demo.png',
+          key: 'k1',
+          mime: 'image/png',
+          url: '/api/dsh.xiezuo/media?key=k1',
+          downloaded: true,
+        },
+      ],
+      markdown: false,
+      markdownText: '',
+    },
+    {
+      id: 'img-2',
+      chatId: 'c1',
+      senderId: 'u2',
+      senderType: 'user',
+      senderName: '李四',
+      type: 'rich_text',
+      text: '看下 [图片 rich.png] 这里',
+      sendTime: Date.now() - 30000,
+      quoteText: '',
+      self: false,
+      pending: false,
+      media: [
+        {
+          type: 'image',
+          name: 'rich.png',
+          key: 'k2',
+          mime: 'image/png',
+          url: '/api/dsh.xiezuo/media?key=k2',
+          downloaded: true,
+        },
+      ],
+      markdown: false,
+      markdownText: '',
+    },
+  ]
+  const host = setupFetch(makeState(), messages)
+  const rendered = await renderPanel(makeState(), null)
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+  const images = [...rendered.container.querySelectorAll('.dxz-bubble img')]
+  assert.equal(images.length, 2)
+  assert.equal(images[0].getAttribute('src'), '/api/dsh.xiezuo/media?key=k1')
+  const text = rendered.container.textContent
+  assert.ok(!text.includes('[图片 demo.png]'), 'pure image placeholder is removed')
+  assert.ok(!text.includes('[图片 rich.png]'), 'rich-text image placeholder is removed')
+  assert.match(text, /看下/)
+  assert.match(text, /这里/)
 })

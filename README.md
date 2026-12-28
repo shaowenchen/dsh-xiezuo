@@ -34,7 +34,9 @@ Open **Xiezuo** in the DSH sidebar:
   and groups that can be clicked to filter. Its **Summary** button reads the
   currently filtered data from the local SQLite cache, creates or reuses a DSH
   session titled `xiezuo-summary`, sends the summary prompt for the time /
-  person / group dimensions, and opens that session.
+  person / group dimensions, and opens that session. A **Local cache** section
+  shows the SQLite and image-directory sizes and locations and can clear the
+  cache without touching the app configuration.
 - **App settings** (gear icon) — app id, app secret, one **open platform
   domain** field, refresh interval, history lookback, a **local persistence
   cache** switch and a **Clear local cache** button, plus live connection
@@ -185,9 +187,10 @@ open chat every few seconds, other chats in the background).
   restart the panel shows the saved state immediately and refreshes it from
   the platform.
 - Images are downloaded once into the local media directory (30 MB limit per
-  file) and rendered inline; other attachments (files, video, voice) still
-  appear as labels such as `[文件 name]` with no download link. Images are
-  served to the browser from the authenticated media route.
+  file) and rendered inline; the matching `[图片 name]` placeholder in the
+  message text is hidden once the image is rendered. Other attachments (files,
+  video, voice) still appear as labels such as `[文件 name]` with no download
+  link. Images are served to the browser from the authenticated media route.
 - Sending is plain text (no quote/reply, no cards). Messages longer than 4500
   characters are split into multiple messages.
 - History is limited to about 400 messages per chat in the panel. The open

@@ -14,7 +14,8 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   statistical summary by time/person/group and ranked active people/groups;
   all figures use the locally cached messages. **Summary** reads the current
   filter from the local SQLite cache, creates/reuses the `xiezuo-summary` DSH
-  session with the chat-summary prompt, and opens it.
+  session with the chat-summary prompt, and opens it. A local-cache section
+  shows the database/media sizes and paths and clears the cache.
 - App settings: app id, app secret, one open-platform domain (the API base
   `https://<domain>` and event WebSocket `ws://<domain>/v7/event/ws` are
   derived; `http://`/`https://` inputs are honoured), chat-list refresh

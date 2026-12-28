@@ -180,6 +180,8 @@ test('host route registers, reports unconfigured state, validates and saves sett
   assert.equal(stats.status, 200)
   assert.equal(stats.body.ok, true)
   assert.equal(stats.body.stats.period, 'week')
+  assert.equal(stats.body.cache?.enabled, true)
+  assert.equal(typeof stats.body.cache?.totalBytes, 'number')
 
   const unknown = await call(host, 'POST', { op: 'nope' })
   assert.equal(unknown.status, 400)
