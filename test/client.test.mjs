@@ -1666,11 +1666,11 @@ test('right-clicking a message exposes quote, copy and image actions safely', as
   const actions = menu.resolve(openedTarget)
   assert.deepEqual(
     actions.map((action) => action.id),
-    ['analyze', 'previewImage', 'copyText', 'copyMarkdown'],
+    ['analyze', 'previewImage', 'copyText'],
   )
   assert.deepEqual(
     actions.map((action) => action.label),
-    ['分析', '预览', '复制', 'Markdown'],
+    ['分析', '预览', '复制'],
   )
   assert.equal(actions.find((action) => action.id === 'analyze').icon, undefined)
   assert.equal(actions.find((action) => action.id === 'copyText').separatorBefore, true)

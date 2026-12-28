@@ -31,9 +31,9 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   families for group rows (`xiezuoChat`) and message rows (`xiezuoMessage`).
   Group actions: Analyze, Summarize (Today/Week/All submenu), Statistics
   pre-filtered to the group, Refresh, Copy (chat name). Message actions: Analysis
-  (quote for analysis), Preview (when an image is present), Copy (message),
-  Markdown (when flagged). Icons are registered for the shared menu and actions
-  dispatch to the live panel handlers.
+  (quote for analysis), Preview (when an image is present) and Copy (message).
+  Icons are registered for the shared menu and actions dispatch to the live
+  panel handlers.
 - Statistics page: period tabs (today/week/month/all), group and person
   filters, overview cards, a trend chart (messages/people/groups), a
   statistical summary by time/person/group and ranked active people/groups;
