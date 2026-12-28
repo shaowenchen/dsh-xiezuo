@@ -352,7 +352,6 @@ test('panel lists chats, shows messages and sends from the composer', async (t) 
     markdown.querySelector('a[href="https://sre.wps.cn"]'),
     'http markdown links are rendered as links',
   )
-
   const textarea = rendered.container.querySelector('.dxz-textarea')
   assert.ok(textarea, 'composer textarea is present')
   const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value').set
@@ -360,10 +359,11 @@ test('panel lists chats, shows messages and sends from the composer', async (t) 
     setter.call(textarea, '请检查网关')
     textarea.dispatchEvent(new dom.window.Event('input', { bubbles: true }))
   })
-  const sendButton = [...rendered.container.querySelectorAll('button')].find((button) =>
-    button.textContent.includes('发送'),
-  )
-  assert.ok(sendButton, 'send button is present')
+  const sendButton = rendered.container.querySelector('button[aria-label="发送"]')
+  assert.ok(sendButton, 'send icon button is present')
+  assert.equal(sendButton.textContent.trim(), '', 'the send button is icon-only')
+  assert.equal(sendButton.getAttribute('title'), '发送')
+  assert.ok(sendButton.querySelector('svg'))
   await act(async () => {
     sendButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
   })
@@ -562,9 +562,17 @@ test('settings expose the local cache switch and clear-cache action', async (t) 
   assert.equal(checkbox.checked, true)
   const originalConfirm = dom.window.confirm
   dom.window.confirm = () => true
-  const clearButton = [...rendered.container.querySelectorAll('button')].find((button) =>
-    button.textContent.includes('清除本地缓存'),
-  )
+  for (const label of ['保存并连接', '重新连接', '刷新会话', '清除本地缓存']) {
+    const action = rendered.container.querySelector(`button[aria-label="${label}"]`)
+    assert.ok(action, `${label} icon button exists`)
+    assert.equal(action.textContent.trim(), '', `${label} button is icon-only`)
+    assert.equal(action.getAttribute('title'), label)
+    assert.ok(action.querySelector('svg'))
+  }
+  const settingsBack = rendered.container.querySelector('button[aria-label="返回会话"]')
+  assert.ok(settingsBack, 'settings back action is an icon button')
+  assert.equal(settingsBack.textContent.trim(), '')
+  const clearButton = rendered.container.querySelector('button[aria-label="清除本地缓存"]')
   assert.ok(clearButton, 'clear cache button exists')
   await act(async () => {
     clearButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
@@ -629,10 +637,11 @@ test('statistics page renders overview, chart, dimensions and period filters', a
   const onOpen = (event) => opened.push(event.detail?.sessionId)
   dom.window.addEventListener('dsh:open-session', onOpen)
   t.after(() => dom.window.removeEventListener('dsh:open-session', onOpen))
-  const summaryButton = [...rendered.container.querySelectorAll('button')].find(
-    (button) => button.textContent.trim() === '总结',
-  )
-  assert.ok(summaryButton, 'Summary button exists')
+  const summaryButton = rendered.container.querySelector('button[aria-label="总结"]')
+  assert.ok(summaryButton, 'Summary icon button exists')
+  assert.equal(summaryButton.textContent.trim(), '', 'the Summary button is icon-only')
+  assert.match(summaryButton.getAttribute('title'), /从本地数据库读取/)
+  assert.ok(summaryButton.querySelector('svg'))
   await act(async () => {
     summaryButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
   })
@@ -653,10 +662,15 @@ test('statistics page renders overview, chart, dimensions and period filters', a
   assert.match(rendered.container.textContent, /已打开总结会话/)
   assert.match(rendered.container.textContent, /本地缓存/)
   assert.match(rendered.container.textContent, /6\.00 KB/)
-  const clearButton = [...rendered.container.querySelectorAll('button')].find(
-    (button) => button.textContent.trim() === '清除缓存',
-  )
+  const copyButton = rendered.container.querySelector('button[aria-label="复制摘要"]')
+  assert.ok(copyButton, 'copy summary icon button exists')
+  assert.equal(copyButton.textContent.trim(), '')
+  assert.ok(copyButton.querySelector('svg'))
+  const clearButton = rendered.container.querySelector('button[aria-label="清除缓存"]')
   assert.ok(clearButton, 'stats cache clear button exists')
+  assert.equal(clearButton.textContent.trim(), '')
+  assert.equal(clearButton.getAttribute('title'), '清除缓存')
+  assert.ok(clearButton.querySelector('svg'))
   const originalConfirm = dom.window.confirm
   dom.window.confirm = () => true
   try {
@@ -840,7 +854,7 @@ test('mobile layout switches between the chat list and thread with responsive st
   assert.match(css, /\.dxz-mobile-back\{display:inline-flex/)
   assert.match(css, /\.dxz-input\{font-size:16px/)
   assert.match(css, /\.dxz-textarea\{font-size:16px/)
-  assert.match(css, /\.dxz-st-toolbar>\.dxz-btn\{flex:1 1 100%\}/)
+  assert.match(css, /\.dxz-st-toolbar>\.dxz-icon-btn\{flex:0 0 auto\}/)
   assert.match(css, /\.dxz-st-filters\{flex:1 1 100%;margin-left:0;flex-direction:column;align-items:stretch/)
   assert.match(css, /\.dxz-preview-btn\{width:44px;height:44px/)
   assert.match(css, /\.dxz-jump-latest\{right:24px;bottom:10px;width:44px;height:44px\}/)
