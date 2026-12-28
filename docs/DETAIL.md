@@ -9,10 +9,10 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 - Right: the selected chat's messages with sender names, times, quoted text
   and media labels, plus a composer that sends as the app. Enter sends,
   Shift+Enter inserts a newline.
-- Group chat header: a **Summary** menu summarizes today, this week, or this
-  month from the local cache for that group. Each group gets an independent,
-  reusable DSH session in the first workspace titled
-  `xiezuo-<short group name>` (the group name part is capped in length).
+- Group chat header: a **Summary** menu summarizes today, one week, or all
+  cached messages for that group. Each group gets an independent, reusable DSH
+  session in the first workspace titled `xiezuo-<short group name>` (the group
+  name part is capped in length).
 - Statistics page: period tabs (today/week/month/all), group and person
   filters, overview cards, a trend chart (messages/people/groups), a
   statistical summary by time/person/group and ranked active people/groups;
@@ -29,9 +29,9 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   chats/messages/media without touching app settings.
 - Long threads get a right-edge message minimap (draggable thumb, per-message
   ticks, hover preview, keyboard scrolling), a floating down-arrow button that
-  returns to the newest message when scrolled up, and a search box that
-  highlights matches and steps through them (search covers loaded/cached
-  messages).
+  returns to the newest message when scrolled up, and a search icon (hover
+  tooltip; click to open the box) that highlights matches and steps through
+  them (search covers loaded/cached messages).
 - On narrow screens (up to 760px) the chat list and thread switch to a
   single pane with a back button in the thread header; touch targets, 16px
   inputs, safe-area padding, and viewport-sized images/charts adapt the panel,

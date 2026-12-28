@@ -218,14 +218,14 @@ test('group summary keeps an independent session per group and reuses it', async
     const reused = await summarizeChatInSession({
       ctx: setup.ctx,
       bridge: setup.bridge,
-      options: { chatId: 'c1', period: 'month' },
+      options: { chatId: 'c1', period: 'all' },
     })
     assert.equal(reused.created, false)
     assert.equal(reused.sessionId, 'session-1')
-    assert.equal(reused.period, 'month')
+    assert.equal(reused.period, 'all')
     assert.equal(setup.state.created, 2)
     assert.equal(setup.state.prompts.length, 3)
-    assert.deepEqual(setup.buildCalls[2], { period: 'month', groupId: 'c1', senderId: '' })
+    assert.deepEqual(setup.buildCalls[2], { period: 'all', groupId: 'c1', senderId: '' })
   } finally {
     setup.cleanup()
   }
@@ -243,9 +243,9 @@ test('group summary validates input, group type and the session controller', asy
         summarizeChatInSession({
           ctx: setup.ctx,
           bridge: setup.bridge,
-          options: { chatId: 'c1', period: 'all' },
+          options: { chatId: 'c1', period: 'year' },
         }),
-      /today, week or month/,
+      /today, week, month or all/,
     )
     const singleBridge = {
       ...setup.bridge,

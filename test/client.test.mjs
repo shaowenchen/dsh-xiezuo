@@ -489,8 +489,19 @@ test('search highlights matches and the minimap appears for long chats', async (
   })
   await flush()
   assert.ok(rendered.container.querySelector('.dxz-minimap'), 'the quick-scroll minimap renders for a long chat')
+  const toggle = rendered.container.querySelector('.dxz-search-toggle')
+  assert.ok(toggle, 'the history search is a top-right icon toggle')
+  assert.equal(toggle.getAttribute('aria-label'), '搜索聊天记录')
+  assert.equal(toggle.getAttribute('title'), '搜索聊天记录')
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false')
+  assert.equal(rendered.container.querySelector('.dxz-search-input'), null)
+  await act(async () => {
+    toggle.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  })
+  await flush()
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true')
   const input = rendered.container.querySelector('.dxz-search-input')
-  assert.ok(input, 'the history search input is present')
+  assert.ok(input, 'clicking the search icon reveals the history search input')
   const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set
   await act(async () => {
     setter.call(input, '关键内容')
@@ -506,6 +517,11 @@ test('search highlights matches and the minimap appears for long chats', async (
   })
   await flush()
   assert.equal(rendered.container.querySelector('.dxz-search-input').value, '')
+  await act(async () => {
+    toggle.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  })
+  await flush()
+  assert.equal(rendered.container.querySelector('.dxz-search-input'), null, 'clicking the icon again closes search')
 })
 
 
@@ -839,7 +855,7 @@ test('mobile layout switches between the chat list and thread with responsive st
 })
 
 
-test('group chat header summarizes today, this week or this month in a group session', async (t) => {
+test('group chat header summarizes today, a week or all in a group session', async (t) => {
   const host = setupFetch(makeState())
   const rendered = await renderPanel(makeState(), null)
   const opened = []
@@ -873,7 +889,7 @@ test('group chat header summarizes today, this week or this month in a group ses
   const items = [...menu.querySelectorAll('[role=menuitem]')]
   assert.deepEqual(
     items.map((item) => item.textContent),
-    ['今天', '本周', '本月'],
+    ['当天', '一周', '全部'],
   )
 
   await act(async () => {
@@ -885,7 +901,7 @@ test('group chat header summarizes today, this week or this month in a group ses
   await click(trigger)
   menu = rendered.container.querySelector('.dxz-summary-menu')
   await act(async () => {
-    rendered.container.querySelector('.dxz-search-box').dispatchEvent(
+    rendered.container.querySelector('.dxz-thread-name').dispatchEvent(
       new dom.window.MouseEvent('mousedown', { bubbles: true, cancelable: true }),
     )
   })
@@ -893,17 +909,17 @@ test('group chat header summarizes today, this week or this month in a group ses
   assert.equal(rendered.container.querySelector('.dxz-summary-menu'), null, 'outside click closes the summary menu')
 
   await click(trigger)
-  const week = [...rendered.container.querySelectorAll('.dxz-summary-item')].find(
-    (item) => item.textContent === '本周',
+  const all = [...rendered.container.querySelectorAll('.dxz-summary-item')].find(
+    (item) => item.textContent === '全部',
   )
-  assert.ok(week)
-  await click(week)
+  assert.ok(all)
+  await click(all)
   assert.ok(
     host.calls.some((call) => {
       if (call.init?.method !== 'POST') return false
       try {
         const body = JSON.parse(call.init.body)
-        return body.op === 'summarizeChat' && body.chatId === 'c1' && body.period === 'week'
+        return body.op === 'summarizeChat' && body.chatId === 'c1' && body.period === 'all'
       } catch {
         return false
       }
