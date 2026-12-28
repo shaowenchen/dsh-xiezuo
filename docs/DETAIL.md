@@ -63,5 +63,7 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   the chat-list preview stays plain text.
 - Sending is plain text; messages over 4500 characters are split.
 - Message images are downloaded to `$DSH_HOME/plugin-data/dsh-xiezuo/media`
-  and rendered inline through `/api/dsh.xiezuo/media?key=...`; other
-  attachments (files/video/voice) still render as labels.
+  and rendered inline through `/api/dsh.xiezuo/media?key=...`. Clicking an
+  image opens an in-app preview overlay with icon buttons to download it,
+  open it in a browser tab, or close the preview (Esc/backdrop also close);
+  other attachments (files/video/voice) still render as labels.

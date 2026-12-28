@@ -191,6 +191,9 @@ open chat every few seconds, other chats in the background).
   message text is hidden once the image is rendered. Other attachments (files,
   video, voice) still appear as labels such as `[文件 name]` with no download
   link. Images are served to the browser from the authenticated media route.
+  Clicking an image opens an in-app preview instead of navigating to the file;
+  the preview has icon buttons to download the image, open it in a new browser
+  tab, and close it (Esc or clicking the backdrop also closes it).
 - Sending is plain text (no quote/reply, no cards). Messages longer than 4500
   characters are split into multiple messages.
 - History is limited to about 400 messages per chat in the panel. The open

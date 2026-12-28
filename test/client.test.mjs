@@ -709,4 +709,69 @@ test('rendered images hide their [图片 name] placeholder text', async (t) => {
   assert.ok(!text.includes('[图片 rich.png]'), 'rich-text image placeholder is removed')
   assert.match(text, /看下/)
   assert.match(text, /这里/)
+
+  const openers = [...rendered.container.querySelectorAll('.dxz-media-open')]
+  assert.equal(openers.length, 2, 'images use preview buttons instead of links')
+  assert.equal(rendered.container.querySelector('.dxz-media a'), null)
+
+  const click = async (element) => {
+    await act(async () => {
+      element.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+    })
+    await flush()
+  }
+
+  await click(openers[0])
+  const mask = rendered.container.querySelector('.dxz-preview-mask')
+  assert.ok(mask, 'clicking an image opens the in-app preview')
+  assert.equal(mask.getAttribute('role'), 'dialog')
+  assert.equal(
+    mask.querySelector('.dxz-preview-img').getAttribute('src'),
+    '/api/dsh.xiezuo/media?key=k1',
+  )
+  const actions = [...mask.querySelectorAll('.dxz-preview-btn')]
+  assert.deepEqual(
+    actions.map((button) => button.getAttribute('aria-label')),
+    ['下载图片', '在浏览器中打开', '关闭预览'],
+  )
+  assert.ok(actions.every((button) => button.getAttribute('type') === 'button'))
+
+  const opened = []
+  const originalOpen = dom.window.open
+  dom.window.open = (...args) => {
+    opened.push(args)
+    return null
+  }
+  const downloaded = []
+  const originalAnchorClick = dom.window.HTMLAnchorElement.prototype.click
+  dom.window.HTMLAnchorElement.prototype.click = function captureDownload() {
+    downloaded.push({ href: this.getAttribute('href'), download: this.getAttribute('download') })
+  }
+  try {
+    await click(actions[1])
+    assert.deepEqual(opened, [['/api/dsh.xiezuo/media?key=k1', '_blank', 'noopener,noreferrer']])
+    assert.ok(rendered.container.querySelector('.dxz-preview-mask'), 'opening externally keeps the preview')
+    await click(actions[0])
+    assert.deepEqual(downloaded, [{ href: '/api/dsh.xiezuo/media?key=k1', download: 'demo.png' }])
+  } finally {
+    dom.window.open = originalOpen
+    dom.window.HTMLAnchorElement.prototype.click = originalAnchorClick
+  }
+
+  await click(actions[2])
+  assert.equal(rendered.container.querySelector('.dxz-preview-mask'), null, 'close button dismisses the preview')
+
+  await click(openers[1])
+  assert.ok(rendered.container.querySelector('.dxz-preview-mask'))
+  await act(async () => {
+    dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' }))
+  })
+  await flush()
+  assert.equal(rendered.container.querySelector('.dxz-preview-mask'), null, 'Escape dismisses the preview')
+
+  await click(openers[1])
+  const reopened = rendered.container.querySelector('.dxz-preview-mask')
+  assert.ok(reopened)
+  await click(reopened)
+  assert.equal(rendered.container.querySelector('.dxz-preview-mask'), null, 'clicking the mask dismisses the preview')
 })
