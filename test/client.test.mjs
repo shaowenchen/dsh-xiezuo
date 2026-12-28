@@ -493,15 +493,19 @@ test('search highlights matches and the minimap appears for long chats', async (
   assert.ok(toggle, 'the history search is a top-right icon toggle')
   assert.equal(toggle.getAttribute('aria-label'), '搜索聊天记录')
   assert.equal(toggle.getAttribute('title'), '搜索聊天记录')
-  assert.equal(toggle.getAttribute('aria-expanded'), 'false')
   assert.equal(rendered.container.querySelector('.dxz-search-input'), null)
   await act(async () => {
     toggle.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
   })
   await flush()
-  assert.equal(toggle.getAttribute('aria-expanded'), 'true')
+  assert.equal(
+    rendered.container.querySelector('.dxz-search-toggle'),
+    null,
+    'the icon expands in place into the search box instead of showing a second icon',
+  )
   const input = rendered.container.querySelector('.dxz-search-input')
   assert.ok(input, 'clicking the search icon reveals the history search input')
+  assert.equal(document.activeElement, input, 'the expanded search input receives focus')
   const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set
   await act(async () => {
     setter.call(input, '关键内容')
@@ -512,16 +516,29 @@ test('search highlights matches and the minimap appears for long chats', async (
   assert.ok(count)
   assert.match(count.textContent, /1\/1/)
   assert.ok(rendered.container.querySelector('mark.dxz-hl'), 'the matching text is highlighted')
+  const searchControl = rendered.container.querySelector('.dxz-search-btn')
+  assert.ok(searchControl)
+  await act(async () => {
+    input.dispatchEvent(
+      new dom.window.FocusEvent('focusout', { bubbles: true, relatedTarget: searchControl }),
+    )
+  })
+  await flush()
+  assert.ok(
+    rendered.container.querySelector('.dxz-search-input'),
+    'moving focus to a control inside the search box keeps it open',
+  )
   await act(async () => {
     input.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
   })
   await flush()
   assert.equal(rendered.container.querySelector('.dxz-search-input').value, '')
   await act(async () => {
-    toggle.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+    input.dispatchEvent(new dom.window.FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
   })
   await flush()
-  assert.equal(rendered.container.querySelector('.dxz-search-input'), null, 'clicking the icon again closes search')
+  assert.equal(rendered.container.querySelector('.dxz-search-input'), null, 'blurring collapses search')
+  assert.ok(rendered.container.querySelector('.dxz-search-toggle'), 'the search icon returns after blur')
 })
 
 
