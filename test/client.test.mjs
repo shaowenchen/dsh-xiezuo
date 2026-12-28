@@ -317,6 +317,11 @@ async function renderPanel(initialState, t, extraProps = {}, hostServices = {}) 
   plugin.apply(host.ctx)
   const main = host.registrations.find((entry) => entry.options.name === 'main')
   assert.ok(main, 'main panel is registered')
+  assert.equal(
+    main.options.children?.['dsh-xiezuo.chat-session']?.scope,
+    'session',
+    'a session-scoped child declarations injects SessionProvider for embedded conversations',
+  )
   const sidebar = host.registrations.find((entry) => entry.options.name === 'sidebar.panellist')
   assert.ok(sidebar, 'sidebar entry is registered')
   assert.equal(sidebar.options.id, 'xiezuo')
