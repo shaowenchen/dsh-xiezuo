@@ -278,6 +278,15 @@ function setupFetch(initialState, initialMessages = makeMessages()) {
         period: body.period,
       })
     }
+    if (body.op === 'ensureAnalysis') {
+      return respond({
+        ok: true,
+        sessionId: body.fresh ? `analysis-${body.chatId}-2` : `analysis-${body.chatId}`,
+        title: 'xiezuo-运维值班群-分析',
+        created: Boolean(body.fresh),
+        chatId: body.chatId,
+      })
+    }
     if (body.op === 'save') {
       const fresh = makeState()
       currentState = {
@@ -303,7 +312,7 @@ function setupFetch(initialState, initialMessages = makeMessages()) {
   }
 }
 
-async function renderPanel(initialState, t) {
+async function renderPanel(initialState, t, extraProps = {}) {
   const host = makeHost()
   plugin.apply(host.ctx)
   const main = host.registrations.find((entry) => entry.options.name === 'main')
@@ -316,7 +325,7 @@ async function renderPanel(initialState, t) {
   const root = ReactDOMClient.createRoot(container)
   const tFn = host.ctx.locale.bind('dshXiezuo')
   await act(async () => {
-    root.render(React.createElement(main.component, { t: tFn, onBack: () => {} }))
+    root.render(React.createElement(main.component, { t: tFn, onBack: () => {}, ...extraProps }))
   })
   await flush()
   await flush()
@@ -1002,6 +1011,8 @@ test('direct chats do not show the group summary entry', async (t) => {
   await flush()
   assert.ok(rendered.container.querySelector('.dxz-thread-head'))
   assert.equal(rendered.container.querySelector('.dxz-summary-wrap'), null)
+  assert.equal(rendered.container.querySelector('.dxz-thread-tabs'), null)
+  assert.equal(rendered.container.querySelector('.dxz-msg-action'), null)
 })
 
 test('a floating jump icon appears when scrolled up and returns to the latest message', async (t) => {
@@ -1110,4 +1121,228 @@ test('all icon controls are icon-only with English hover and aria labels', async
       `form control aria-label must be English (${control.className})`,
     )
   }
+})
+
+
+test('quoting a group message opens the analysis tab and fills the native composer', async (t) => {
+  const inserted = []
+  const retained = []
+  const factoryCalls = []
+  const conversation = {
+    input: {
+      for: () => ({
+        insertQuote: (text, summary) => {
+          inserted.push({ text, summary })
+          return true
+        },
+        focus: () => {},
+      }),
+      requestDraftInitialization: () => 'applied',
+    },
+  }
+  const fakeScope = {
+    get: (name) => (name === 'conversation' ? conversation : undefined),
+  }
+  const fakeSessions = {
+    retain: (sessionId, options) => {
+      retained.push({ sessionId, options })
+      return {
+        ready: Promise.resolve(),
+        release: () => {},
+        binding: {},
+      }
+    },
+    refresh: async () => {},
+    scope: (sessionId) => (sessionId === 'analysis-c1' ? fakeScope : undefined),
+    binding: () => ({ id: 'binding' }),
+  }
+  const FakeSessionProvider = ({ children }) =>
+    React.createElement('div', { className: 'mock-session-provider' }, children)
+  const fakeRenderFactorySlot = (name, props, options) => {
+    factoryCalls.push({ name, props, options })
+    return React.createElement('div', {
+      className: 'mock-native-conversation',
+      'data-slot': name,
+    })
+  }
+  const host = setupFetch(makeState())
+  const rendered = await renderPanel(makeState(), null, {
+    sessionsService: fakeSessions,
+    conversationService: conversation,
+    renderFactorySlot: fakeRenderFactorySlot,
+    SessionProvider: FakeSessionProvider,
+  })
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+
+  assert.ok(rendered.container.querySelector('.dxz-thread-tabs'), 'group chats get conversation tabs')
+  const chatTab = rendered.container.querySelector('.dxz-thread-tab[aria-label="Chat"]')
+  const analysisTab = rendered.container.querySelector('.dxz-thread-tab[aria-label="Analysis"]')
+  assert.ok(chatTab && analysisTab)
+  assert.equal(chatTab.getAttribute('aria-selected'), 'true')
+
+  const actions = [...rendered.container.querySelectorAll('.dxz-msg-action')]
+  assert.ok(actions.length >= 2)
+  assert.equal(actions[0].getAttribute('aria-label'), 'Analyze message')
+  await act(async () => {
+    actions[0].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  })
+  await flush()
+  await flush()
+
+  assert.ok(
+    host.calls.some((call) => {
+      if (call.init?.method !== 'POST') return false
+      try {
+        const body = JSON.parse(call.init.body)
+        return body.op === 'ensureAnalysis' && body.chatId === 'c1'
+      } catch {
+        return false
+      }
+    }),
+    'the analysis session is ensured through the host route',
+  )
+  assert.equal(analysisTab.getAttribute('aria-selected'), 'true')
+  assert.equal(rendered.container.querySelector('.dxz-analysis-pane') !== null, true)
+  assert.equal(
+    rendered.container.querySelector('.dxz-chat-pane').style.display,
+    'none',
+    'the group chat pane is hidden while the analysis tab is active',
+  )
+  assert.ok(rendered.container.querySelector('.mock-session-provider'))
+  assert.ok(rendered.container.querySelector('.mock-native-conversation'))
+  assert.equal(factoryCalls[0].name, 'conversation.content')
+  assert.equal(factoryCalls[0].props.variant, 'embedded')
+  assert.equal(retained[0].sessionId, 'analysis-c1')
+  assert.equal(retained[0].options.source, 'dshXiezuoAnalysis')
+  assert.equal(inserted.length, 1)
+  assert.ok(inserted[0].text.includes('运维值班群'))
+  assert.ok(inserted[0].text.includes('张三'))
+  assert.ok(inserted[0].text.includes('网关 5xx 升了'))
+  assert.equal(inserted[0].summary.label, '群聊消息')
+  assert.ok(inserted[0].summary.body.includes('网关 5xx 升了'))
+
+  const analysisCalls = () =>
+    host.calls.filter((call) => {
+      if (call.init?.method !== 'POST') return false
+      try {
+        return JSON.parse(call.init.body).op === 'ensureAnalysis'
+      } catch {
+        return false
+      }
+    }).length
+  assert.equal(analysisCalls(), 1)
+
+  const click = async (element) => {
+    await act(async () => {
+      element.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+    })
+    await flush()
+  }
+
+  await click(chatTab)
+  assert.equal(rendered.container.querySelector('.dxz-analysis-pane'), null)
+  assert.notEqual(rendered.container.querySelector('.dxz-chat-pane').style.display, 'none')
+  await click(analysisTab)
+  await flush()
+  await flush()
+  assert.equal(analysisCalls(), 1, 'reopening the tab reuses the remembered session')
+  assert.equal(inserted.length, 1, 'the previous quote is not inserted twice')
+
+  await click(chatTab)
+  const secondAction = [...rendered.container.querySelectorAll('.dxz-msg-action')][1]
+  await click(secondAction)
+  await flush()
+  await flush()
+  assert.equal(analysisCalls(), 1, 'additional quotes reuse the group analysis session')
+  assert.equal(inserted.length, 2)
+  assert.ok(inserted[1].text.includes('变更公告'))
+})
+
+
+test('an unknown analysis session is recreated and the pending quote is restored', async (t) => {
+  const inserted = []
+  const retainedIds = []
+  const conversation = {
+    input: {
+      for: () => ({
+        insertQuote: (text) => {
+          inserted.push(text)
+          return true
+        },
+        focus: () => {},
+      }),
+      requestDraftInitialization: () => 'applied',
+    },
+  }
+  const fakeScope = {
+    get: (name) => (name === 'conversation' ? conversation : undefined),
+  }
+  const fakeSessions = {
+    retain: (sessionId) => {
+      retainedIds.push(sessionId)
+      if (sessionId === 'analysis-c1') {
+        const error = new Error('unknown session')
+        error.code = 'session/unknown'
+        return {
+          ready: Promise.reject(error),
+          release: () => {},
+          binding: {},
+        }
+      }
+      return {
+        ready: Promise.resolve(),
+        release: () => {},
+        binding: {},
+      }
+    },
+    refresh: async () => {},
+    scope: (sessionId) =>
+      sessionId === 'analysis-c1' || sessionId === 'analysis-c1-2' ? fakeScope : undefined,
+    binding: () => ({ id: 'binding' }),
+  }
+  const FakeSessionProvider = ({ children }) =>
+    React.createElement('div', { className: 'mock-session-provider' }, children)
+  const fakeRenderFactorySlot = () =>
+    React.createElement('div', { className: 'mock-native-conversation' })
+  const host = setupFetch(makeState())
+  const rendered = await renderPanel(makeState(), null, {
+    sessionsService: fakeSessions,
+    conversationService: conversation,
+    renderFactorySlot: fakeRenderFactorySlot,
+    SessionProvider: FakeSessionProvider,
+  })
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+
+  const action = rendered.container.querySelector('.dxz-msg-action')
+  assert.ok(action)
+  await act(async () => {
+    action.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  })
+  await flush()
+  await flush()
+  await flush()
+
+  assert.deepEqual(retainedIds, ['analysis-c1', 'analysis-c1-2'])
+  const analysisCalls = host.calls
+    .filter((call) => {
+      if (call.init?.method !== 'POST') return false
+      try {
+        return JSON.parse(call.init.body).op === 'ensureAnalysis'
+      } catch {
+        return false
+      }
+    })
+    .map((call) => JSON.parse(call.init.body))
+  assert.equal(analysisCalls.length, 2)
+  assert.equal(analysisCalls[1].fresh, true)
+  assert.equal(inserted.length, 1, 'the pending quote is inserted into the recreated session')
+  assert.ok(inserted[0].includes('网关 5xx 升了'))
 })

@@ -13,6 +13,14 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   cached messages for that group. Each group gets an independent, reusable DSH
   session in the first workspace titled `xiezuo-<short group name>` (the group
   name part is capped in length).
+- Group chat analysis and quotes: each group message exposes an icon-only
+  Quote/Analyze action with an English tooltip. It opens an in-panel Analysis
+  tab that embeds the native DSH conversation and composer through
+  `sessions.retain` + `SessionProvider` + `conversation.content`, inserting the
+  quoted message as a composer quote rather than sending a summary or leaving
+  the panel. The per-group analysis session lives in the first workspace with
+  title `xiezuo-<short group>-分析` and is recreated when DSH reports an unknown
+  session.
 - Statistics page: period tabs (today/week/month/all), group and person
   filters, overview cards, a trend chart (messages/people/groups), a
   statistical summary by time/person/group and ranked active people/groups;

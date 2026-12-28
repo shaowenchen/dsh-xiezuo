@@ -381,6 +381,9 @@ test('bridge connects, receives events, syncs history, resolves names and quotes
     bridge.setGroupSummarySessionId('c1', 'group-session-1')
     assert.equal(bridge.getGroupSummarySessionId('c1'), 'group-session-1')
     assert.equal(bridge.getGroupSummarySessionId('c2'), '')
+    bridge.setGroupAnalysisSessionId('c1', 'analysis-session-1')
+    assert.equal(bridge.getGroupAnalysisSessionId('c1'), 'analysis-session-1')
+    assert.equal(bridge.getGroupAnalysisSessionId('c2'), '')
     assert.equal(bridge.getSummarySessionId(), '')
   } finally {
     bridge.dispose()
