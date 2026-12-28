@@ -37,13 +37,13 @@ const plugin = registration.factory((specifier) => {
   return require(specifier)
 })
 
-function makeHost() {
+function makeHost(services = {}) {
   const registrations = []
   const locales = new Map()
   const disposers = []
   const ctx = {
-    get() {
-      return undefined
+    get(name) {
+      return services[name]
     },
     effect(callback) {
       const dispose = callback()
@@ -312,8 +312,8 @@ function setupFetch(initialState, initialMessages = makeMessages()) {
   }
 }
 
-async function renderPanel(initialState, t, extraProps = {}) {
-  const host = makeHost()
+async function renderPanel(initialState, t, extraProps = {}, hostServices = {}) {
+  const host = makeHost(hostServices)
   plugin.apply(host.ctx)
   const main = host.registrations.find((entry) => entry.options.name === 'main')
   assert.ok(main, 'main panel is registered')
@@ -1409,4 +1409,265 @@ test('markdown renders rich content safely and blocks unsafe links and raw HTML'
   assert.equal(markdown.querySelector('img'), null, 'raw HTML and markdown images do not create image elements')
   assert.match(markdown.textContent, /<img src=x onerror=alert\(1\)>/)
   assert.match(markdown.textContent, /tracker/)
+})
+
+
+function fakeContextMenus() {
+  const providers = new Map()
+  const opened = []
+  const notices = []
+  const service = {
+    register(contribution) {
+      const key = `${contribution.target}/${contribution.id}`
+      providers.set(key, contribution)
+      return () => providers.delete(key)
+    },
+    notify(text, success) {
+      notices.push({ text, success })
+    },
+    open(target, point) {
+      opened.push({ target, point })
+    },
+  }
+  const resolve = (target) => {
+    const actions = []
+    for (const provider of providers.values()) {
+      if (provider.target === target.kind) {
+        actions.push(...provider.resolve(target.value, new AbortController().signal))
+      }
+    }
+    return actions
+  }
+  const useContextMenu = () => ({
+    getTriggerProps(target, handlers = {}) {
+      return {
+        ...handlers,
+        tabIndex: handlers.tabIndex ?? 0,
+        onContextMenu(event) {
+          handlers.onContextMenu?.(event)
+          event.preventDefault?.()
+          event.stopPropagation?.()
+          service.open(target, { x: 24, y: 32 })
+        },
+      }
+    },
+  })
+  return { service, providers, opened, notices, resolve, useContextMenu }
+}
+
+test('right-clicking a group exposes designed actions and opens filtered statistics', async (t) => {
+  const menu = fakeContextMenus()
+  const host = setupFetch(makeState())
+  const rendered = await renderPanel(
+    makeState(),
+    null,
+    { useContextMenu: menu.useContextMenu },
+    { contextMenus: menu.service },
+  )
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+
+  const chat = rendered.container.querySelector('.dxz-chat')
+  assert.ok(chat)
+  await act(async () => {
+    chat.dispatchEvent(
+      new dom.window.MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        clientX: 24,
+        clientY: 32,
+      }),
+    )
+  })
+  assert.equal(menu.opened.length, 1)
+  const openedTarget = menu.opened[0].target
+  assert.equal(openedTarget.kind, 'xiezuoChat')
+  assert.deepEqual(openedTarget.value, { chatId: 'c1', name: '运维值班群', type: 'group' })
+
+  const actions = menu.resolve(openedTarget)
+  assert.deepEqual(
+    actions.map((action) => action.id),
+    ['analyze', 'summarize', 'statistics', 'refresh', 'copyName'],
+  )
+  assert.deepEqual(
+    actions.map((action) => action.label),
+    ['分析群聊', '总结群聊', '群聊统计', '刷新群聊', '复制群名'],
+  )
+  const summarize = actions.find((action) => action.id === 'summarize')
+  assert.deepEqual(
+    summarize.children.map((action) => action.id),
+    ['today', 'week', 'all'],
+  )
+  assert.deepEqual(
+    summarize.children.map((action) => action.label),
+    ['今天', '本周', '全部'],
+  )
+  assert.equal(actions.find((action) => action.id === 'statistics').separatorBefore, true)
+
+  const originalClipboard = Object.getOwnPropertyDescriptor(dom.window.navigator, 'clipboard')
+  Object.defineProperty(dom.window.navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: async () => {} },
+  })
+  t.after(() => {
+    if (originalClipboard) Object.defineProperty(dom.window.navigator, 'clipboard', originalClipboard)
+    else delete dom.window.navigator.clipboard
+  })
+  await act(async () => {
+    actions.find((action) => action.id === 'copyName').run()
+  })
+  await flush()
+  assert.deepEqual(menu.notices.at(-1), { text: '已复制', success: true })
+
+  await act(async () => {
+    actions.find((action) => action.id === 'statistics').run()
+  })
+  await flush()
+  await flush()
+  assert.match(rendered.container.textContent, /群聊统计/)
+  const groupSelect = rendered.container.querySelector('.dxz-st-select')
+  assert.equal(groupSelect.value, 'c1', 'the group menu preselects that group in statistics')
+})
+
+test('right-clicking a message exposes quote, copy and image actions safely', async (t) => {
+  const menu = fakeContextMenus()
+  const inserted = []
+  const conversation = {
+    input: {
+      for: () => ({
+        insertQuote: (text, summary) => {
+          inserted.push({ text, summary })
+          return true
+        },
+        focus: () => {},
+      }),
+      requestDraftInitialization: () => 'applied',
+    },
+  }
+  const fakeScope = { get: (name) => (name === 'conversation' ? conversation : undefined) }
+  const fakeSessions = {
+    retain: () => ({ ready: Promise.resolve(), release: () => {}, binding: {} }),
+    refresh: async () => {},
+    scope: () => fakeScope,
+    binding: () => ({ id: 'binding' }),
+  }
+  const FakeSessionProvider = ({ children }) =>
+    React.createElement('div', { className: 'mock-session-provider' }, children)
+  const fakeRenderFactorySlot = () =>
+    React.createElement('div', { className: 'mock-native-conversation' })
+  const contextMessage = {
+    id: 'ctx-msg',
+    chatId: 'c1',
+    senderId: 'u1',
+    senderType: 'user',
+    senderName: '张三',
+    type: 'markdown',
+    text: '告警详情',
+    sendTime: Date.now() - 5000,
+    quoteText: '原始告警',
+    self: false,
+    pending: false,
+    media: [
+      {
+        type: 'image',
+        name: 'ctx.png',
+        key: 'k1',
+        mime: 'image/png',
+        url: '/api/dsh.xiezuo/media?key=k1',
+        downloaded: true,
+      },
+    ],
+    markdown: true,
+    markdownText: '# 告警详情\n\n**网关** 5xx',
+  }
+  const host = setupFetch(makeState(), [contextMessage])
+  const rendered = await renderPanel(
+    makeState(),
+    null,
+    {
+      useContextMenu: menu.useContextMenu,
+      sessionsService: fakeSessions,
+      conversationService: conversation,
+      renderFactorySlot: fakeRenderFactorySlot,
+      SessionProvider: FakeSessionProvider,
+    },
+    { contextMenus: menu.service },
+  )
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+
+  const message = rendered.container.querySelector('.dxz-msg[data-msg-id="ctx-msg"]')
+  assert.ok(message)
+  await act(async () => {
+    message.dispatchEvent(
+      new dom.window.MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        clientX: 40,
+        clientY: 50,
+      }),
+    )
+  })
+  assert.equal(menu.opened.length, 1)
+  const openedTarget = menu.opened[0].target
+  assert.equal(openedTarget.kind, 'xiezuoMessage')
+  assert.equal(openedTarget.value.chatId, 'c1')
+  assert.equal(openedTarget.value.messageId, 'ctx-msg')
+  assert.equal(openedTarget.value.isGroup, true)
+  assert.equal(openedTarget.value.markdownText, '# 告警详情\n\n**网关** 5xx')
+  assert.equal(openedTarget.value.images[0].url, '/api/dsh.xiezuo/media?key=k1')
+
+  const actions = menu.resolve(openedTarget)
+  assert.deepEqual(
+    actions.map((action) => action.id),
+    ['analyze', 'previewImage', 'copyText', 'copyMarkdown'],
+  )
+  assert.deepEqual(
+    actions.map((action) => action.label),
+    ['引用并分析', '预览图片', '复制消息', '复制 Markdown'],
+  )
+  assert.equal(actions.find((action) => action.id === 'copyText').separatorBefore, true)
+
+  await act(async () => {
+    actions.find((action) => action.id === 'previewImage').run()
+  })
+  await flush()
+  const preview = rendered.container.querySelector('.dxz-preview-mask')
+  assert.ok(preview)
+  assert.equal(
+    preview.querySelector('.dxz-preview-img').getAttribute('src'),
+    '/api/dsh.xiezuo/media?key=k1',
+  )
+  await act(async () => {
+    dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' }))
+  })
+  await flush()
+
+  await act(async () => {
+    actions.find((action) => action.id === 'analyze').run()
+  })
+  await flush()
+  await flush()
+  assert.ok(
+    host.calls.some((call) => {
+      if (call.init?.method !== 'POST') return false
+      try {
+        const body = JSON.parse(call.init.body)
+        return body.op === 'ensureAnalysis' && body.chatId === 'c1'
+      } catch {
+        return false
+      }
+    }),
+  )
+  assert.equal(rendered.container.querySelector('.dxz-analysis-pane') !== null, true)
+  assert.equal(inserted.length, 1)
+  assert.ok(inserted[0].text.includes('告警详情'))
+  assert.ok(inserted[0].text.includes('**网关** 5xx'))
+  assert.ok(inserted[0].text.includes('引用：原始告警'))
 })

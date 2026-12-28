@@ -27,6 +27,13 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   the panel. The per-group analysis session lives in the first workspace with
   title `xiezuo-<short group>-分析` and is recreated when DSH reports an unknown
   session.
+- Context menus use the DSH shared `contextMenus` service with custom target
+  families for group rows (`xiezuoChat`) and message rows (`xiezuoMessage`).
+  Group actions: Analyze group, Summarize (Today/This week/All submenu), Chat
+  statistics pre-filtered to the group, Refresh chat, Copy chat name. Message
+  actions: Quote for analysis, Preview image when present, Copy message, Copy
+  Markdown when flagged. Icons are registered for the shared menu and actions
+  dispatch to the live panel handlers.
 - Statistics page: period tabs (today/week/month/all), group and person
   filters, overview cards, a trend chart (messages/people/groups), a
   statistical summary by time/person/group and ranked active people/groups;
