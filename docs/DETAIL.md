@@ -29,11 +29,15 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   and is recreated when DSH reports an unknown session.
 - Context menus use the DSH shared `contextMenus` service with custom target
   families for group rows (`xiezuoChat`) and message rows (`xiezuoMessage`).
-  Group actions: Analyze, Summarize (Today/Week/All submenu), Statistics
-  pre-filtered to the group, Refresh, Copy (chat name). Message actions: Analysis
-  (quote for analysis), Preview (when an image is present) and Copy (message).
-  Icons are registered for the shared menu and actions dispatch to the live
-  panel handlers.
+  Group actions: Analyze, Quote (Today/Week/All submenu), Summarize
+  (Today/Week/All submenu), Statistics pre-filtered to the group, Refresh, Copy
+  (chat name). Message actions: Analysis, Quote (Today/Week/All), Select,
+  Preview (when an image is present) and Copy (message). Quote inserts the
+  period's messages into the analysis composer; Analysis inserts the current
+  message or all multi-selected messages. Selecting a message enters
+  multi-select mode with checkboxes and a selection toolbar; select multiple
+  messages and choose Analysis to quote them together. Icons are registered for
+  the shared menu and actions dispatch to the live panel handlers.
 - Statistics page: period tabs (today/week/month/all), group and person
   filters, overview cards, a trend chart (messages/people/groups), a
   statistical summary by time/person/group and ranked active people/groups;

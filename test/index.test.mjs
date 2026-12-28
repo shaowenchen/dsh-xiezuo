@@ -191,6 +191,10 @@ test('host route registers, reports unconfigured state, validates and saves sett
   assert.equal(analysis.status, 400)
   assert.match(analysis.body.error, /chat id is required/)
 
+  const quote = await call(host, 'POST', { op: 'quoteChat', period: 'today' })
+  assert.equal(quote.status, 400)
+  assert.match(quote.body.error, /chat id is required/)
+
   const unknown = await call(host, 'POST', { op: 'nope' })
   assert.equal(unknown.status, 400)
   assert.match(unknown.body.error, /unknown op/)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildChatStats, buildChatSummaryPrompt, localDateKey } from '../lib/stats.js'
+import { buildChatQuoteBundle, buildChatStats, buildChatSummaryPrompt, localDateKey } from '../lib/stats.js'
 
 const NOW = new Date(2026, 11, 29, 12, 0, 0).getTime()
 
@@ -149,4 +149,45 @@ test('summary prompt is built from the filtered messages and includes all dimens
   assert.equal(limited.included, 2)
   assert.equal(limited.truncated, true)
   assert.ok(limited.prompt.includes('优先保留较新的消息'))
+})
+
+
+test('chat quote bundle filters by group and period and caps output', () => {
+  const { messages, chats } = fixture()
+  const today = buildChatQuoteBundle({ messages, chats, period: 'today', groupId: 'c1', now: NOW })
+  assert.equal(today.chatName, '群一')
+  assert.equal(today.period, 'today')
+  assert.equal(today.messages, 2)
+  assert.equal(today.included, 2)
+  assert.equal(today.truncated, false)
+  assert.ok(today.text.includes('群聊：群一'))
+  assert.ok(today.text.includes('message m1'))
+  assert.ok(today.text.includes('message m2'))
+  assert.ok(!today.text.includes('message m3'))
+  assert.ok(today.fallback.startsWith('> '))
+
+  const all = buildChatQuoteBundle({ messages, chats, period: 'all', groupId: 'c2', now: NOW })
+  assert.equal(all.messages, 3)
+  assert.ok(all.text.includes('群二'))
+  assert.ok(all.text.includes('message m3'))
+  assert.ok(all.text.includes('message m4'))
+  assert.ok(all.text.includes('message m6'))
+
+  const capped = buildChatQuoteBundle({
+    messages,
+    chats,
+    period: 'today',
+    groupId: 'c1',
+    now: NOW,
+    maxMessages: 1,
+  })
+  assert.equal(capped.included, 1)
+  assert.equal(capped.truncated, true)
+  assert.ok(capped.text.includes('message m2'))
+  assert.ok(!capped.text.includes('message m1'))
+
+  assert.throws(
+    () => buildChatQuoteBundle({ messages, chats, period: 'today', now: NOW }),
+    /chat id is required/,
+  )
 })

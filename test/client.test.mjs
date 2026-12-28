@@ -287,6 +287,24 @@ function setupFetch(initialState, initialMessages = makeMessages()) {
         chatId: body.chatId,
       })
     }
+    if (body.op === 'quoteChat') {
+      return respond({
+        ok: true,
+        quote: {
+          chatId: body.chatId,
+          chatName: '运维值班群',
+          period: body.period || 'today',
+          start: Date.now() - 3600000,
+          end: Date.now(),
+          messages: 2,
+          included: 2,
+          truncated: false,
+          preview: '[2026-12-28 10:00] 张三: 网关 5xx 升了',
+          text: '群聊：运维值班群\n时间范围：今天\n\n[2026-12-28 10:00] 张三: 网关 5xx 升了',
+          fallback: '> 群聊：运维值班群\n> 时间范围：今天',
+        },
+      })
+    }
     if (body.op === 'save') {
       const fresh = makeState()
       currentState = {
@@ -1530,11 +1548,20 @@ test('right-clicking a group exposes designed actions and opens filtered statist
   const actions = menu.resolve(openedTarget)
   assert.deepEqual(
     actions.map((action) => action.id),
-    ['analyze', 'summarize', 'statistics', 'refresh', 'copyName'],
+    ['analyze', 'quote', 'summarize', 'statistics', 'refresh', 'copyName'],
   )
   assert.deepEqual(
     actions.map((action) => action.label),
-    ['分析', '总结', '统计', '刷新', '复制'],
+    ['分析', '引用', '总结', '统计', '刷新', '复制'],
+  )
+  const quote = actions.find((action) => action.id === 'quote')
+  assert.deepEqual(
+    quote.children.map((action) => action.id),
+    ['today', 'week', 'all'],
+  )
+  assert.deepEqual(
+    quote.children.map((action) => action.label),
+    ['今天', '本周', '全部'],
   )
   const summarize = actions.find((action) => action.id === 'summarize')
   assert.deepEqual(
@@ -1666,11 +1693,15 @@ test('right-clicking a message exposes quote, copy and image actions safely', as
   const actions = menu.resolve(openedTarget)
   assert.deepEqual(
     actions.map((action) => action.id),
-    ['analyze', 'previewImage', 'copyText'],
+    ['analyze', 'quote', 'select', 'previewImage', 'copyText'],
   )
   assert.deepEqual(
     actions.map((action) => action.label),
-    ['分析', '预览', '复制'],
+    ['分析', '引用', '选择', '预览', '复制'],
+  )
+  assert.deepEqual(
+    actions.find((action) => action.id === 'quote').children.map((action) => action.label),
+    ['今天', '本周', '全部'],
   )
   assert.equal(actions.find((action) => action.id === 'analyze').icon, undefined)
   assert.equal(actions.find((action) => action.id === 'copyText').separatorBefore, true)
@@ -1711,4 +1742,216 @@ test('right-clicking a message exposes quote, copy and image actions safely', as
   assert.ok(inserted[0].text.includes('告警详情'))
   assert.ok(inserted[0].text.includes('**网关** 5xx'))
   assert.ok(inserted[0].text.includes('引用：原始告警'))
+})
+
+test('right-click multi-select quotes all selected messages into analysis composer', async (t) => {
+  const menu = fakeContextMenus()
+  const inserted = []
+  const conversation = {
+    input: {
+      for: () => ({
+        insertQuote: (text, summary) => {
+          inserted.push({ text, summary })
+          return true
+        },
+        focus: () => {},
+      }),
+      requestDraftInitialization: () => 'applied',
+    },
+  }
+  const fakeScope = { get: (name) => (name === 'conversation' ? conversation : undefined) }
+  const fakeSessions = {
+    retain: () => ({ ready: Promise.resolve(), release: () => {}, binding: {} }),
+    refresh: async () => {},
+    scope: () => fakeScope,
+    binding: () => ({ id: 'binding' }),
+  }
+  const FakeSessionProvider = ({ children }) =>
+    React.createElement('div', { className: 'mock-session-provider' }, children)
+  const fakeRenderFactorySlot = () =>
+    React.createElement('div', { className: 'mock-native-conversation' })
+  const host = setupFetch(makeState())
+  const rendered = await renderPanel(
+    makeState(),
+    null,
+    {
+      useContextMenu: menu.useContextMenu,
+      sessionsService: fakeSessions,
+      conversationService: conversation,
+      renderFactorySlot: fakeRenderFactorySlot,
+      SessionProvider: FakeSessionProvider,
+    },
+    { contextMenus: menu.service },
+  )
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+
+  const rightClick = async (messageId) => {
+    const message = rendered.container.querySelector(`.dxz-msg[data-msg-id="${messageId}"]`)
+    assert.ok(message)
+    await act(async () => {
+      message.dispatchEvent(
+        new dom.window.MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 16,
+          clientY: 16,
+        }),
+      )
+    })
+    return menu.opened.at(-1).target
+  }
+
+  let target = await rightClick('m1')
+  let actions = menu.resolve(target)
+  assert.deepEqual(
+    actions.map((action) => action.id),
+    ['analyze', 'quote', 'select', 'copyText'],
+  )
+  assert.deepEqual(
+    actions.map((action) => action.label),
+    ['分析', '引用', '选择', '复制'],
+  )
+  await act(async () => {
+    actions.find((action) => action.id === 'select').run()
+  })
+  await flush()
+  const bar = rendered.container.querySelector('.dxz-selection-bar')
+  assert.ok(bar, 'entering selection mode shows the selection toolbar')
+  assert.match(bar.textContent, /已选 1 条/)
+  assert.ok(bar.querySelector('button[aria-label="Analysis"]'))
+  assert.equal(rendered.container.querySelectorAll('.dxz-msg-check').length, 2)
+  assert.equal(
+    rendered.container.querySelector('.dxz-msg[data-msg-id="m1"]').getAttribute('data-selected'),
+    'true',
+  )
+
+  target = await rightClick('m2')
+  assert.equal(target.value.selectionMode, true)
+  assert.deepEqual(target.value.selectedIds, ['m1'])
+  assert.equal(target.value.isSelected, false)
+  actions = menu.resolve(target)
+  assert.deepEqual(
+    actions.map((action) => action.id),
+    ['analyze', 'quote', 'select', 'selectAll', 'cancelSelect'],
+  )
+  assert.deepEqual(
+    actions.map((action) => action.label),
+    ['分析', '引用', '选择', '全选', '取消'],
+  )
+  await act(async () => {
+    actions.find((action) => action.id === 'select').run()
+  })
+  await flush()
+  assert.match(rendered.container.querySelector('.dxz-selection-bar').textContent, /已选 2 条/)
+  assert.equal(
+    rendered.container.querySelector('.dxz-msg[data-msg-id="m2"]').getAttribute('data-selected'),
+    'true',
+  )
+
+  target = await rightClick('m2')
+  assert.deepEqual(target.value.selectedIds, ['m1', 'm2'])
+  assert.equal(target.value.isSelected, true)
+  actions = menu.resolve(target)
+  assert.deepEqual(
+    actions.map((action) => action.label),
+    ['分析', '引用', '取消选择', '全选', '取消'],
+  )
+  await act(async () => {
+    actions.find((action) => action.id === 'analyze').run()
+  })
+  await flush()
+  await flush()
+  assert.equal(inserted.length, 1)
+  assert.ok(inserted[0].text.includes('网关 5xx 升了'))
+  assert.ok(inserted[0].text.includes('变更公告'))
+  assert.match(inserted[0].summary.title, /2 条消息/)
+  assert.equal(rendered.container.querySelector('.dxz-selection-bar'), null)
+  assert.equal(rendered.container.querySelectorAll('.dxz-msg-check').length, 0)
+  assert.ok(rendered.container.querySelector('.dxz-analysis-pane'))
+})
+
+test('group context menu can quote today, week or all messages for analysis', async (t) => {
+  const menu = fakeContextMenus()
+  const inserted = []
+  const conversation = {
+    input: {
+      for: () => ({
+        insertQuote: (text, summary) => {
+          inserted.push({ text, summary })
+          return true
+        },
+        focus: () => {},
+      }),
+      requestDraftInitialization: () => 'applied',
+    },
+  }
+  const fakeScope = { get: (name) => (name === 'conversation' ? conversation : undefined) }
+  const fakeSessions = {
+    retain: () => ({ ready: Promise.resolve(), release: () => {}, binding: {} }),
+    refresh: async () => {},
+    scope: () => fakeScope,
+    binding: () => ({ id: 'binding' }),
+  }
+  const FakeSessionProvider = ({ children }) =>
+    React.createElement('div', { className: 'mock-session-provider' }, children)
+  const fakeRenderFactorySlot = () =>
+    React.createElement('div', { className: 'mock-native-conversation' })
+  const host = setupFetch(makeState())
+  const rendered = await renderPanel(
+    makeState(),
+    null,
+    {
+      useContextMenu: menu.useContextMenu,
+      sessionsService: fakeSessions,
+      conversationService: conversation,
+      renderFactorySlot: fakeRenderFactorySlot,
+      SessionProvider: FakeSessionProvider,
+    },
+    { contextMenus: menu.service },
+  )
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+
+  const chat = rendered.container.querySelector('.dxz-chat')
+  await act(async () => {
+    chat.dispatchEvent(
+      new dom.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true }),
+    )
+  })
+  const target = menu.opened.at(-1).target
+  const actions = menu.resolve(target)
+  const quote = actions.find((action) => action.id === 'quote')
+  assert.ok(quote)
+  assert.deepEqual(
+    quote.children.map((action) => action.id),
+    ['today', 'week', 'all'],
+  )
+  await act(async () => {
+    quote.children.find((action) => action.id === 'today').run()
+  })
+  await flush()
+  await flush()
+  assert.ok(
+    host.calls.some((call) => {
+      if (call.init?.method !== 'POST') return false
+      try {
+        const body = JSON.parse(call.init.body)
+        return body.op === 'quoteChat' && body.chatId === 'c1' && body.period === 'today'
+      } catch {
+        return false
+      }
+    }),
+  )
+  assert.equal(inserted.length, 1)
+  assert.ok(inserted[0].text.includes('群聊：运维值班群'))
+  assert.ok(inserted[0].text.includes('网关 5xx 升了'))
+  assert.match(inserted[0].summary.title, /运维值班群 · 当天/)
+  assert.ok(rendered.container.querySelector('.dxz-analysis-pane'))
 })
