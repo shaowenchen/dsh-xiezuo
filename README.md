@@ -76,10 +76,11 @@ Open **Xiezuo** in the DSH sidebar:
   header returns to it. Touch targets are enlarged, inputs use a 16px font to
   avoid mobile zoom, the composer and image preview respect safe-area insets,
   and images, charts and statistics controls fit the viewport.
-- **Icon controls** — navigation and action buttons (back, refresh, settings,
-  statistics, search, summary, send, copy/clear, save/reconnect, cache switch)
-  are icon-only with English hover tooltips and accessible labels; tabs, lists
-  and menus keep visible text labels.
+- **Action controls** — back, summary, send, copy/clear, save/reconnect and the
+  cache switch show visible text labels; compact controls such as refresh,
+  settings, statistics and search remain icon buttons with localized hover
+  tooltips and accessible labels. Tabs, lists and menus keep visible text
+  labels.
 
 ## Install
 
