@@ -442,20 +442,24 @@ test('chat list can be collapsed and expanded', async (t) => {
   assert.equal(dom.window.localStorage.getItem(storageKey), '1')
   assert.equal(toggle.textContent.trim(), '展开列表')
   assert.equal(toggle.getAttribute('aria-expanded'), 'false')
+  const rail = rendered.container.querySelector('.dxz-list-rail')
+  assert.ok(rail, 'a narrow rail remains available while collapsed')
+  assert.equal(rail.getAttribute('aria-label'), '展开列表')
 
   await act(async () => {
-    toggle.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+    rail.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
   })
   await flush()
   assert.equal(main.getAttribute('data-list-collapsed'), null)
   assert.equal(toggle.textContent.trim(), '折叠列表')
   assert.equal(toggle.getAttribute('aria-expanded'), 'true')
   assert.equal(dom.window.localStorage.getItem(storageKey), '0')
+  assert.equal(rendered.container.querySelector('.dxz-list-rail'), null)
 
   const style = document.querySelector('style[data-dsh-xiezuo]')
   assert.ok(style)
   assert.ok(
-    style.textContent.includes('.dxz-main[data-list-collapsed=true] .dxz-list{display:none}'),
+    style.textContent.includes('.dxz-main[data-list-collapsed=true] .dxz-list{width:44px;min-width:44px;max-width:none'),
     'collapsed chats are hidden on desktop',
   )
 })

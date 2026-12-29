@@ -6,8 +6,9 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 
 - Left: every chat the configured WPS 365 (Xiezuo) app belongs to, sorted by
   latest message, with last-message preview, time, unread count, and search.
-  On desktop the panel header's **Collapse list** button hides the list and
-  turns into **Expand list**, and the collapsed state is remembered locally.
+  On desktop the panel header's **Collapse list** button folds the list into a
+  narrow rail and turns into **Expand list**; the rail chevron also expands it,
+  and the collapsed state is remembered locally.
 - Right: the selected chat's messages with sender names, times, quoted text
   and media labels, plus a composer that sends as the app. Enter sends,
   Shift+Enter inserts a newline.

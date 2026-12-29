@@ -20,8 +20,9 @@ Open **Xiezuo** in the DSH sidebar:
 
 - **Left** — the chats the app is in, newest message first, with last-message
   preview, time, and unread count. A search box filters the list, and the
-  panel header's **Collapse list** button hides it so the chat fills the
-  panel; **Expand list** restores it (the choice is remembered locally).
+  panel header's **Collapse list** button folds it into a narrow rail so the
+  chat fills the remaining panel; the rail chevron or **Expand list** restores
+  it (the choice is remembered locally).
 - **Right** — the selected chat's messages (sender name, time, quoted text,
   Markdown, cached images) and a composer that posts into the chat as the app.
   A slim minimap on the right edge shows a tick per message (colored by
