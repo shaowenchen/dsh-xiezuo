@@ -72,8 +72,8 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 - On phones and tablets (up to 1024px) the chat list and thread switch to a
   single fluid pane with a back button in the thread header; touch targets are
   40–44px, padding narrows to 12px, inputs use 16px, headers/toolbars/cards
-  wrap, safe-area padding is honored, long content scrolls or wraps locally,
-  and the image preview becomes a bottom sheet.
+  wrap, safe-area padding is honored, long messages/code/tables wrap inside the
+  panel, and the image preview becomes a bottom sheet.
 - Navigation and action controls keep visible text labels for back, summary,
   send, copy/clear, save/reconnect, and the cache switch; compact controls such
   as refresh, settings, statistics and search remain icon buttons with

@@ -82,8 +82,8 @@ Open **Xiezuo** in the DSH sidebar:
   width and a back button returns to it. Touch targets are 40–44px, page
   padding narrows to 12px, inputs use a 16px font to avoid mobile zoom, and
   headers, toolbars, cards and filters wrap. Safe-area insets are respected,
-  long messages/code/tables wrap or scroll independently, and image preview
-  becomes a bottom sheet on small screens.
+  long messages, code blocks and tables wrap inside the visible panel, and
+  image preview becomes a bottom sheet on small screens.
 - **Action controls** — back, summary, send, copy/clear, save/reconnect and the
   cache switch show visible text labels; compact controls such as refresh,
   settings, statistics and search remain icon buttons with localized hover

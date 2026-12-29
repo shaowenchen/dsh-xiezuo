@@ -989,6 +989,8 @@ test('mobile layout switches between the chat list and thread with responsive st
   assert.match(css, /\.dxz-media img\{[^}]*max-width:min\(240px,100%\)/)
   assert.match(css, /\.dxz-textarea\{flex:1;min-width:0/)
   assert.match(css, /\.dxz-root\{[^}]*overflow:hidden/)
+  assert.match(css, /\.dxz-md-pre\{[^}]*white-space:pre-wrap/)
+  assert.match(css, /\.dxz-md-table th,\.dxz-md-table td\{[^}]*white-space:normal/)
   assert.match(css, /\.dxz-st-toolbar>\.dxz-btn\{flex:1 1 100%\}/)
   assert.match(css, /\.dxz-st-filters\{flex:1 1 100%;margin-left:0;flex-direction:column;align-items:stretch/)
   assert.match(css, /\.dxz-preview-btn\{width:44px;height:44px/)
