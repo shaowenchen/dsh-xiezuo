@@ -37,6 +37,7 @@ function fakeSetup() {
   const registry = {
     list: () => [workspace, secondWorkspace],
     environments: { mainDirectory: () => cwd },
+    archivedSessionIds: [],
   }
   const ctx = {
     get(name) {
@@ -63,6 +64,7 @@ function fakeSetup() {
     state,
     workspace,
     secondWorkspace,
+    registry,
     stored,
     cleanup: () => fs.rmSync(cwd, { recursive: true, force: true }),
   }
@@ -153,6 +155,32 @@ test('analysis session validates chat id, group type and controller', async () =
         }),
       /session controller is unavailable/,
     )
+  } finally {
+    setup.cleanup()
+  }
+})
+
+test('archived analysis session is recreated and replaced', async () => {
+  const setup = fakeSetup()
+  try {
+    const first = await ensureGroupAnalysisSession({
+      ctx: setup.ctx,
+      bridge: setup.bridge,
+      options: { chatId: 'c1' },
+    })
+    assert.equal(first.sessionId, 'analysis-1')
+    setup.registry.archivedSessionIds.push('analysis-1')
+
+    const recreated = await ensureGroupAnalysisSession({
+      ctx: setup.ctx,
+      bridge: setup.bridge,
+      options: { chatId: 'c1' },
+    })
+    assert.equal(recreated.created, true)
+    assert.equal(recreated.sessionId, 'analysis-2')
+    assert.equal(setup.bridge.getGroupAnalysisSessionId('c1'), 'analysis-2')
+    assert.equal(setup.workspace.sessionIds.includes('analysis-1'), true)
+    assert.equal(setup.workspace.sessionIds.includes('analysis-2'), true)
   } finally {
     setup.cleanup()
   }

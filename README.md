@@ -36,13 +36,14 @@ Open **Xiezuo** in the DSH sidebar:
   cached messages of that group only, and each group keeps its own DSH session
   in the first workspace, titled `xiezuo-<short group name>` (the group part is
   capped so titles stay short). Later summaries for the same group reuse that
-  session.
+  session; an archived session is recreated automatically.
 - **Inline analysis** — right-click a message and choose **Quote for analysis**
   to open an **Analysis** tab beside the group chat (without leaving the panel)
   and insert the quoted message, sender and time into the native DSH composer;
   add a question and send. Each group reuses its own analysis session titled
   `xiezuo-<short group name>-分析` in the first workspace, and a stale session is
-  recreated automatically while the pending quote is restored.
+  recreated automatically while the pending quote is restored. Archived
+  sessions are replaced before a quote or prompt is sent.
 - **Statistics** (bar-chart icon) — a statistics page over the locally cached
   messages: period tabs (today / this week / this month / all), group and
   person filters, overview cards, a trend chart (messages / people / groups),

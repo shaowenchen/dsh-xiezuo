@@ -59,6 +59,7 @@ function fakeSetup({ notFoundOnce = false } = {}) {
       state.renamed.push(payload)
     },
   }
+  const archivedSessionIds = []
   const ctx = {
     get(name) {
       if (name === 'sessionController') return sessionController
@@ -66,6 +67,7 @@ function fakeSetup({ notFoundOnce = false } = {}) {
         return {
           list: () => [workspace, secondWorkspace],
           environments: { mainDirectory: () => cwd },
+          archivedSessionIds,
         }
       }
       return undefined
@@ -108,6 +110,7 @@ function fakeSetup({ notFoundOnce = false } = {}) {
     cwd,
     buildCalls,
     groupSessions,
+    archivedSessionIds,
     secondWorkspace,
     cleanup: () => fs.rmSync(cwd, { recursive: true, force: true }),
   }
@@ -167,6 +170,31 @@ test('a not-found session is recreated and a missing session controller errors',
     () => summarizeStatsInSession({ ctx: badCtx, bridge, options: {} }),
     /session controller is unavailable/,
   )
+})
+
+test('an archived summary session is recreated and replaced', async () => {
+  const setup = fakeSetup()
+  try {
+    const first = await summarizeChatInSession({
+      ctx: setup.ctx,
+      bridge: setup.bridge,
+      options: { chatId: 'c1', period: 'today' },
+    })
+    assert.equal(first.sessionId, 'session-1')
+    setup.archivedSessionIds.push('session-1')
+
+    const recreated = await summarizeChatInSession({
+      ctx: setup.ctx,
+      bridge: setup.bridge,
+      options: { chatId: 'c1', period: 'today' },
+    })
+    assert.equal(recreated.created, true)
+    assert.equal(recreated.sessionId, 'session-2')
+    assert.equal(setup.bridge.getGroupSummarySessionId('c1'), 'session-2')
+    assert.equal(setup.state.prompts.at(-1).sessionId, 'session-2')
+  } finally {
+    setup.cleanup()
+  }
 })
 
 

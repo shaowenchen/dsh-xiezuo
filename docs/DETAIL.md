@@ -12,7 +12,8 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 - Group chat header: a **Summary** menu summarizes today, one week, or all
   cached messages for that group. Each group gets an independent, reusable DSH
   session in the first workspace titled `xiezuo-<short group name>` (the group
-  name part is capped in length).
+  name part is capped in length); archived sessions are recreated before the
+  prompt is queued.
 - Markdown messages: flagged markdown text, card bodies and clearly markdown-like
   text render through the same React-only renderer (headings, paragraphs,
   emphasis, strikethrough, lists, quotes, tables, horizontal rules, code blocks,
@@ -26,7 +27,10 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   `conversation.content`, inserting the quoted message as a composer quote
   rather than sending a summary or leaving the panel. The per-group analysis
   session lives in the first workspace with title `xiezuo-<short group>-分析`
-  and is recreated when DSH reports an unknown session.
+  and is recreated when DSH reports an unknown session or when the stored
+  session appears in `workspaceRegistry.archivedSessionIds`. The panel verifies
+  the session before opening analysis or inserting a quote so archived sessions
+  are not reused and prompts do not end as `blocked`.
 - Context menus use the DSH shared `contextMenus` service with custom target
   families for group rows (`xiezuoChat`) and message rows (`xiezuoMessage`).
   Group actions: Analyze, Quote (Today/Week/All submenu), Summarize
