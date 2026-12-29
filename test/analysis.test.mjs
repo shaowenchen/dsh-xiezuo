@@ -3,7 +3,11 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { ensureGroupAnalysisSession, groupAnalysisTitle } from '../lib/analysis.js'
+import {
+  ensureGroupAnalysisSession,
+  groupAnalysisTitle,
+  registerAnalysisContext,
+} from '../lib/analysis.js'
 
 function fakeSetup() {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-xiezuo-analysis-'))
@@ -184,4 +188,57 @@ test('archived analysis session is recreated and replaced', async () => {
   } finally {
     setup.cleanup()
   }
+})
+
+test('analysis context injects the current chat snapshot once per content change', async () => {
+  let listener
+  let disposed = false
+  const ctx = {
+    on(event, fn) {
+      assert.equal(event, 'agent/pre-step')
+      listener = fn
+      return () => {
+        disposed = true
+      }
+    },
+  }
+  let context = { text: '当前群聊聊天内容：早上好', signature: 'sig-1' }
+  const bridge = {
+    getAnalysisChatIdForSession: (sessionId) => (sessionId === 'analysis-session' ? 'c1' : ''),
+    buildAnalysisChatContext: (chatId) => (chatId === 'c1' ? context : null),
+  }
+  const dispose = registerAnalysisContext(ctx, bridge)
+  const payload = {
+    step: 1,
+    agent: { session: { id: 'analysis-session' } },
+    signal: { aborted: false },
+  }
+  const decision = { kind: 'enter', messages: [{ id: 'user-1' }] }
+  const next = async () => decision
+
+  let result = await listener(payload, next)
+  assert.equal(result.messages.length, 2)
+  assert.equal(result.messages[1].role, 'user')
+  assert.equal(result.messages[1].source.kind, 'xiezuo-analysis-chat')
+  assert.match(result.messages[1].content[0].text, /早上好/)
+
+  result = await listener(payload, next)
+  assert.equal(result.messages.length, 1, 'unchanged chat content is not injected twice')
+
+  context = { text: '当前群聊聊天内容：新消息', signature: 'sig-2' }
+  result = await listener(payload, next)
+  assert.equal(result.messages.length, 2)
+  assert.match(result.messages[1].content[0].text, /新消息/)
+
+  result = await listener({ ...payload, agent: { session: { id: 'other-session' } } }, next)
+  assert.equal(result.messages.length, 1, 'non-analysis sessions are untouched')
+
+  result = await listener({ ...payload, step: 2 }, next)
+  assert.equal(result.messages.length, 1, 'context is only injected at the start of a turn')
+
+  result = await listener(payload, async () => ({ kind: 'reject' }))
+  assert.equal(result.kind, 'reject')
+
+  dispose()
+  assert.equal(disposed, true)
 })

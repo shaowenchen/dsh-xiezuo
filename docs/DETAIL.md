@@ -33,7 +33,10 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   and is recreated when DSH reports an unknown session or when the stored
   session appears in `workspaceRegistry.archivedSessionIds`. The panel verifies
   the session before opening analysis or inserting a quote so archived sessions
-  are not reused and prompts do not end as `blocked`.
+  are not reused and prompts do not end as `blocked`. On each analysis turn the
+  host resolves the group from the analysis session id and injects its latest
+  cached messages as a `system-reminder` context message; the snapshot is only
+  re-injected when the content signature changes.
 - Context menus use the DSH shared `contextMenus` service with custom target
   families for group rows (`xiezuoChat`) and message rows (`xiezuoMessage`).
   Group actions: Analyze, Quote (Today/Week/All submenu), Summarize

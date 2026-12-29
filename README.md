@@ -46,7 +46,9 @@ Open **Xiezuo** in the DSH sidebar:
   add a question and send. Each group reuses its own analysis session titled
   `xiezuo-<short group name>-分析` in the first workspace, and a stale session is
   recreated automatically while the pending quote is restored. Archived
-  sessions are replaced before a quote or prompt is sent.
+  sessions are replaced before a quote or prompt is sent. The current group's
+  latest cached messages are injected automatically into each analysis turn
+  when the chat content changes, so manual quoting is optional.
 - **Statistics** (bar-chart icon) — a statistics page over the locally cached
   messages: period tabs (today / this week / this month / all), group and
   person filters, overview cards, a trend chart (messages / people / groups),

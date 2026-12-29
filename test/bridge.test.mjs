@@ -462,6 +462,67 @@ test('active chat polls do not fetch history more often than the sync interval',
   }
 })
 
+test('analysis context resolves the owning chat and includes cached messages', () => {
+  const NOW = Date.now()
+  const bridge = new XiezuoBridge({
+    getConfig: () => ({}),
+    now: () => NOW,
+    dbPath: ':memory:',
+  })
+  try {
+    bridge.persistenceEnabled = true
+    bridge.db = new LocalDb(':memory:').open()
+    bridge.store.upsertChat({ id: 'c1', name: '群一', type: 'group' })
+    bridge.store.addMessage({
+      id: 'ctx-1',
+      chatId: 'c1',
+      senderId: 'u1',
+      senderType: 'user',
+      senderName: '张三',
+      type: 'text',
+      text: '早上好',
+      sendTime: NOW - 60000,
+      self: false,
+      media: [],
+    })
+    bridge.setGroupAnalysisSessionId('c1', 'analysis-session')
+    assert.equal(bridge.getAnalysisChatIdForSession('analysis-session'), 'c1')
+    assert.equal(bridge.getAnalysisChatIdForSession('unknown'), '')
+
+    const context = bridge.buildAnalysisChatContext('c1')
+    assert.ok(context)
+    assert.equal(context.chatName, '群一')
+    assert.match(context.text, /当前群聊聊天内容/)
+    assert.ok(context.text.includes('群一'))
+    assert.ok(context.text.includes('张三'))
+    assert.ok(context.text.includes('早上好'))
+    const signature = context.signature
+
+    bridge.store.addMessage({
+      id: 'ctx-2',
+      chatId: 'c1',
+      senderId: 'u1',
+      senderType: 'user',
+      senderName: '张三',
+      type: 'text',
+      text: '新消息',
+      sendTime: NOW - 30000,
+      self: false,
+      media: [],
+    })
+    const updated = bridge.buildAnalysisChatContext('c1')
+    assert.ok(updated.signature !== signature)
+    assert.ok(updated.text.includes('新消息'))
+
+    bridge.groupAnalysisSessionIds.clear()
+    assert.equal(bridge.getAnalysisChatIdForSession('analysis-session'), 'c1')
+    assert.equal(bridge.buildAnalysisChatContext('missing'), null)
+  } finally {
+    bridge.db?.close()
+    bridge.dispose()
+  }
+})
+
 test('bridge persists chats and messages in the local SQLite database across restarts', async (t) => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-xiezuo-db-'))
   const dbPath = path.join(tmpDir, 'xiezuo.db')
