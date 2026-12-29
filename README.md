@@ -165,15 +165,18 @@ open chat every few seconds, other chats in the background).
     handles `goaway` (`connection_replaced` stops reconnecting), and reconnects
     with exponential backoff and heartbeats.
   - `lib/wps.js` exchanges `client_credentials` for an access token and calls
-    the open API with KSO-1 request signatures, throttled to roughly 10 req/s:
+    the open API with KSO-1 request signatures, serialized to roughly 6 req/s;
+    HTTP 429 responses raise the global spacing, back off with `Retry-After`
+    support, and retry automatically:
     list chats, chat history, one message (quotes), send text, user names, app
     names.
   - `lib/bridge.js` merges two streams: WebSocket events (user messages) and
     history queries (needed for the app's own and other bot messages, which
     do not come back over the WebSocket). History uses the platform's `ctime`
-    field (the history API does not return `send_time`). The open chat is
-    refreshed every few seconds; after each chat-list refresh a background
-    pass incrementally caches every chat (default every 5 min) and marks
+    field (the history API does not return `send_time`). The open chat fetches
+    history at most every 10 s (the 3 s UI poll otherwise reuses the cache);
+    after each coalesced chat-list refresh a background pass incrementally
+    caches every chat (default every 5 min), spacing chats out and marking
     genuinely new messages unread.
   - `lib/store.js` keeps up to 400 messages per chat in memory and sorts chats
     by latest activity. Chats, the recent messages and unread counts are

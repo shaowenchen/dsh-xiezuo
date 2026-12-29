@@ -7,6 +7,7 @@ import path from 'node:path'
 import { WebSocketServer } from 'ws'
 import { XiezuoBridge } from '../lib/bridge.js'
 import { LocalDb } from '../lib/db.js'
+import { WpsApi } from '../lib/wps.js'
 import { encryptEvent, kso1Sign, signEventEnvelope } from '../lib/kso.js'
 
 const APP_ID = 'app1'
@@ -402,6 +403,63 @@ test('bridge stays unconfigured without credentials and validates config changes
   assert.equal(state.status, 'unconfigured')
   assert.deepEqual(state.chats, [])
   bridge.dispose()
+})
+
+test('active chat polls do not fetch history more often than the sync interval', async () => {
+  const historyCalls = []
+  const fetchImpl = async (url) => {
+    const target = String(url)
+    if (target.endsWith('/oauth2/token')) {
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ access_token: 'token', expires_in: 7200 }),
+      }
+    }
+    if (target.includes('/messages?')) {
+      historyCalls.push(target)
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ code: 0, data: { items: [], next_page_token: '' } }),
+      }
+    }
+    return {
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({ code: 0, data: {} }),
+    }
+  }
+  let now = 1_000_000
+  const bridge = new XiezuoBridge({
+    getConfig: () => ({}),
+    fetchImpl,
+    now: () => now,
+    dbPath: ':memory:',
+  })
+  try {
+    bridge.api = new WpsApi({
+      appId: 'a',
+      appSecret: 's',
+      apiBase: 'http://127.0.0.1',
+      fetchImpl,
+      throttleMs: 0,
+    })
+    bridge.store.upsertChat({ id: 'c1', name: '群一', type: 'group' })
+    await bridge.getMessages('c1')
+    assert.equal(historyCalls.length, 1)
+
+    now += 3000
+    await bridge.getMessages('c1')
+    assert.equal(historyCalls.length, 1, 'a poll inside the interval reuses cached history')
+
+    now += 12000
+    await bridge.getMessages('c1')
+    await bridge.syncStates.get('c1')?.promise
+    assert.equal(historyCalls.length, 2, 'a later poll refreshes history again')
+  } finally {
+    bridge.dispose()
+  }
 })
 
 test('bridge persists chats and messages in the local SQLite database across restarts', async (t) => {

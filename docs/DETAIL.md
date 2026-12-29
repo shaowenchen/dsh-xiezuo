@@ -92,10 +92,13 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   the connection was replaced. The domain is required and has no built-in
   default.
 - History is loaded over the open API (24 h default; history items use the
-  platform's `ctime`). The open chat refreshes every few seconds and a
-  background pass incrementally caches every chat after each chat-list
-  refresh (default 5 min); bot messages, which the WebSocket does not return,
-  arrive through history.
+  platform's `ctime`). The open chat refreshes history at most every 10 s; the
+  3 s panel poll otherwise reuses cached messages. A coalesced chat-list
+  refresh starts a background pass that incrementally caches every chat
+  (default 5 min) with a gap between chats; bot messages, which the WebSocket
+  does not return, arrive through history. Open API requests are serialized
+  at roughly 6 req/s, and HTTP 429 responses raise the global spacing, honor
+  `Retry-After`, and retry a bounded number of times before surfacing an error.
 - Chats and up to 400 recent messages per chat are persisted locally in
   SQLite (`$DSH_HOME/plugin-data/dsh-xiezuo/xiezuo.db`, or `DSH_XIEZUO_DB`).
   App settings stay in the profile's plugin configuration; the app secret and
