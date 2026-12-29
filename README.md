@@ -75,11 +75,13 @@ Open **Xiezuo** in the DSH sidebar:
   domain** field, refresh interval, history lookback, a **local persistence
   cache** switch and a **Clear local cache** button, plus live connection
   status, cache/database paths, and a reconnect button.
-- **Mobile** — on narrow screens the chat list and conversation switch to a
-  single pane: the list fills the width and a back button in the conversation
-  header returns to it. Touch targets are enlarged, inputs use a 16px font to
-  avoid mobile zoom, the composer and image preview respect safe-area insets,
-  and images, charts and statistics controls fit the viewport.
+- **Mobile & tablet** — up to 1024px (phones and iPad portrait/landscape) the
+  chat list and conversation switch to a single fluid pane: the list fills the
+  width and a back button returns to it. Touch targets are 40–44px, page
+  padding narrows to 12px, inputs use a 16px font to avoid mobile zoom, and
+  headers, toolbars, cards and filters wrap. Safe-area insets are respected,
+  long messages/code/tables wrap or scroll independently, and image preview
+  becomes a bottom sheet on small screens.
 - **Action controls** — back, summary, send, copy/clear, save/reconnect and the
   cache switch show visible text labels; compact controls such as refresh,
   settings, statistics and search remain icon buttons with localized hover

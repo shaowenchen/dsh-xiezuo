@@ -974,7 +974,7 @@ test('mobile layout switches between the chat list and thread with responsive st
   const style = document.querySelector('style[data-dsh-xiezuo]')
   assert.ok(style, 'responsive styles are installed')
   const css = style.textContent
-  assert.match(css, /@media \(max-width:760px\)/)
+  assert.match(css, /@media \(max-width:1024px\)/)
   assert.match(css, /@media \(max-width:420px\)/)
   assert.match(css, /\.dxz-main\[data-mobile-view=list\] \.dxz-thread\{display:none\}/)
   assert.match(css, /\.dxz-main\[data-mobile-view=thread\] \.dxz-list\{display:none\}/)
@@ -992,7 +992,10 @@ test('mobile layout switches between the chat list and thread with responsive st
   assert.match(css, /\.dxz-st-toolbar>\.dxz-btn\{flex:1 1 100%\}/)
   assert.match(css, /\.dxz-st-filters\{flex:1 1 100%;margin-left:0;flex-direction:column;align-items:stretch/)
   assert.match(css, /\.dxz-preview-btn\{width:44px;height:44px/)
-  assert.match(css, /\.dxz-jump-latest\{right:24px;bottom:10px;width:44px;height:44px\}/)
+  assert.match(css, /\.dxz-jump-latest\{right:26px;bottom:12px;width:44px;height:44px\}/)
+  assert.match(css, /\.dxz-icon-btn\{width:40px;height:40px\}/)
+  assert.match(css, /\.dxz-btn\{height:40px;padding:0 12px;font-size:13px\}/)
+  assert.match(css, /\.dxz-preview-mask\{padding:0;align-items:flex-end\}/)
   assert.match(css, /env\(safe-area-inset-bottom/)
 
   const click = async (element) => {

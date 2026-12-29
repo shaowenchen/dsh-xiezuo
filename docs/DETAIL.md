@@ -66,10 +66,11 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   tooltip) that expands in place into a search box and collapses when focus
   leaves; the box highlights matches and steps through them (search covers
   loaded/cached messages).
-- On narrow screens (up to 760px) the chat list and thread switch to a
-  single pane with a back button in the thread header; touch targets, 16px
-  inputs, safe-area padding, and viewport-sized images/charts adapt the panel,
-  statistics, settings and image preview for mobile.
+- On phones and tablets (up to 1024px) the chat list and thread switch to a
+  single fluid pane with a back button in the thread header; touch targets are
+  40–44px, padding narrows to 12px, inputs use 16px, headers/toolbars/cards
+  wrap, safe-area padding is honored, long content scrolls or wraps locally,
+  and the image preview becomes a bottom sheet.
 - Navigation and action controls keep visible text labels for back, summary,
   send, copy/clear, save/reconnect, and the cache switch; compact controls such
   as refresh, settings, statistics and search remain icon buttons with
