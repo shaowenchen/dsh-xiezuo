@@ -415,6 +415,52 @@ test('panel lists chats, shows messages and sends from the composer', async (t) 
   assert.match(rendered.container.textContent, /请检查网关/)
 })
 
+test('chat list can be collapsed and expanded', async (t) => {
+  const storageKey = 'dsh-xiezuo:list-collapsed'
+  dom.window.localStorage.removeItem(storageKey)
+  t.after(() => dom.window.localStorage.removeItem(storageKey))
+  const host = setupFetch(makeState())
+  const rendered = await renderPanel(makeState(), null)
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+
+  const main = rendered.container.querySelector('.dxz-main')
+  const collapse = rendered.container.querySelector('.dxz-list-collapse')
+  assert.ok(main)
+  assert.ok(collapse)
+  assert.equal(collapse.textContent.trim(), '折叠列表')
+  assert.equal(main.getAttribute('data-list-collapsed'), null)
+  assert.equal(rendered.container.querySelector('.dxz-list-expand'), null)
+
+  await act(async () => {
+    collapse.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  })
+  await flush()
+  assert.equal(main.getAttribute('data-list-collapsed'), 'true')
+  assert.equal(dom.window.localStorage.getItem(storageKey), '1')
+  const expand = rendered.container.querySelector('.dxz-list-expand')
+  assert.ok(expand)
+  assert.equal(expand.textContent.trim(), '展开列表')
+
+  await act(async () => {
+    expand.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+  })
+  await flush()
+  assert.equal(main.getAttribute('data-list-collapsed'), null)
+  assert.equal(rendered.container.querySelector('.dxz-list-expand'), null)
+  assert.equal(dom.window.localStorage.getItem(storageKey), '0')
+
+  const style = document.querySelector('style[data-dsh-xiezuo]')
+  assert.ok(style)
+  assert.ok(
+    style.textContent.includes('.dxz-main[data-list-collapsed=true] .dxz-list{display:none}'),
+    'collapsed chats are hidden on desktop',
+  )
+})
+
 test('unconfigured panel shows the setup form and saves credentials', async (t) => {
   const initial = makeState({ configured: false, status: 'unconfigured', appId: '', connection: null, chats: [] })
   const host = setupFetch(initial)
