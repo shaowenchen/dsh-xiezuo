@@ -647,7 +647,8 @@ test('statistics page renders overview, chart, dimensions and period filters', a
   assert.ok(rendered.container.querySelector('.dxz-st-cards'), 'overview cards render')
   assert.ok(rendered.container.querySelector('.dxz-st-chart-body'), 'chart renders')
   assert.ok(rendered.container.querySelector('.dxz-st-rows'), 'dimension lists render')
-  assert.match(rendered.container.textContent, /统计摘要/)
+  assert.doesNotMatch(rendered.container.textContent, /统计摘要/)
+  assert.equal(rendered.container.querySelector('.dxz-st-summary'), null)
   assert.match(rendered.container.textContent, /张三/)
   const weekTab = [...rendered.container.querySelectorAll('.dxz-st-tab')].find((button) =>
     button.textContent.includes('本周'),
@@ -669,6 +670,45 @@ test('statistics page renders overview, chart, dimensions and period filters', a
     }),
     'period switch requests statistics for the new period',
   )
+  const groupSelect = rendered.container.querySelector('select[aria-label="群聊"]')
+  assert.ok(groupSelect, 'group filter exists')
+  await act(async () => {
+    groupSelect.value = 'c1'
+    groupSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true }))
+  })
+  await flush()
+  const personSelect = rendered.container.querySelector('select[aria-label="成员"]')
+  assert.ok(personSelect, 'person filter exists')
+  await act(async () => {
+    personSelect.value = 'u1'
+    personSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true }))
+  })
+  await flush()
+  const monthTab = [...rendered.container.querySelectorAll('.dxz-st-tab')].find((button) =>
+    button.textContent.includes('本月'),
+  )
+  assert.ok(monthTab)
+  await act(async () => {
+    monthTab.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+  })
+  await flush()
+  assert.ok(
+    host.calls.some((call) => {
+      if (call.init?.method !== 'POST') return false
+      try {
+        const body = JSON.parse(call.init.body)
+        return (
+          body.op === 'stats' &&
+          body.period === 'month' &&
+          body.groupId === 'c1' &&
+          body.senderId === 'u1'
+        )
+      } catch {
+        return false
+      }
+    }),
+    'group, person and time filters combine in statistics',
+  )
   const opened = []
   const onOpen = (event) => opened.push(event.detail?.sessionId)
   dom.window.addEventListener('dsh:open-session', onOpen)
@@ -686,21 +726,22 @@ test('statistics page renders overview, chart, dimensions and period filters', a
       if (call.init?.method !== 'POST') return false
       try {
         const body = JSON.parse(call.init.body)
-        return body.op === 'summarizeStats' && body.period === 'week'
+        return (
+          body.op === 'summarizeStats' &&
+          body.period === 'month' &&
+          body.groupId === 'c1' &&
+          body.senderId === 'u1'
+        )
       } catch {
         return false
       }
     }),
-    'Summary requests a DSH summary session for the current filter',
+    'Summary requests a DSH summary session for the group, person and period filters',
   )
   assert.deepEqual(opened, ['session-1'])
   assert.match(rendered.container.textContent, /已打开总结会话/)
   assert.match(rendered.container.textContent, /本地缓存/)
   assert.match(rendered.container.textContent, /6\.00 KB/)
-  const copyButton = [...rendered.container.querySelectorAll('button')].find(
-    (button) => button.textContent.trim() === '复制摘要',
-  )
-  assert.ok(copyButton, 'copy summary text button exists')
   const clearButton = [...rendered.container.querySelectorAll('button')].find(
     (button) => button.textContent.trim() === '清除缓存',
   )
@@ -923,7 +964,7 @@ test('mobile layout switches between the chat list and thread with responsive st
 })
 
 
-test('group chat header summarizes today, a week or all in a group session', async (t) => {
+test('group chat header summarizes today, a week, this month or all in a group session', async (t) => {
   const host = setupFetch(makeState())
   const rendered = await renderPanel(makeState(), null)
   const opened = []
@@ -941,7 +982,7 @@ test('group chat header summarizes today, a week or all in a group session', asy
   assert.equal(trigger.getAttribute('aria-haspopup'), 'menu')
   assert.equal(trigger.getAttribute('aria-expanded'), 'false')
   assert.equal(trigger.getAttribute('aria-label'), '总结')
-  assert.equal(trigger.getAttribute('title'), '选择当天、一周或全部的消息，创建该群的独立会话并总结')
+  assert.equal(trigger.getAttribute('title'), '选择当天、一周、本月或全部的消息，创建该群的独立会话并总结')
   assert.ok(trigger.querySelector('svg'), 'the summary entry keeps its decorative icon')
   assert.equal(trigger.textContent.trim(), '总结')
   assert.equal(rendered.container.querySelector('.dxz-summary-menu'), null)
@@ -960,7 +1001,7 @@ test('group chat header summarizes today, a week or all in a group session', asy
   const items = [...menu.querySelectorAll('[role=menuitem]')]
   assert.deepEqual(
     items.map((item) => item.textContent),
-    ['当天', '一周', '全部'],
+    ['当天', '一周', '本月', '全部'],
   )
 
   await act(async () => {
@@ -980,6 +1021,26 @@ test('group chat header summarizes today, a week or all in a group session', asy
   assert.equal(rendered.container.querySelector('.dxz-summary-menu'), null, 'outside click closes the summary menu')
 
   await click(trigger)
+  const month = [...rendered.container.querySelectorAll('.dxz-summary-item')].find(
+    (item) => item.textContent === '本月',
+  )
+  assert.ok(month)
+  await click(month)
+  assert.ok(
+    host.calls.some((call) => {
+      if (call.init?.method !== 'POST') return false
+      try {
+        const body = JSON.parse(call.init.body)
+        return body.op === 'summarizeChat' && body.chatId === 'c1' && body.period === 'month'
+      } catch {
+        return false
+      }
+    }),
+    'the month menu item requests a summary for the current month',
+  )
+  assert.deepEqual(opened, ['group-session-c1'])
+
+  await click(trigger)
   const all = [...rendered.container.querySelectorAll('.dxz-summary-item')].find(
     (item) => item.textContent === '全部',
   )
@@ -997,7 +1058,7 @@ test('group chat header summarizes today, a week or all in a group session', asy
     }),
     'period menu requests a summary for the active group and period',
   )
-  assert.deepEqual(opened, ['group-session-c1'])
+  assert.deepEqual(opened, ['group-session-c1', 'group-session-c1'])
   assert.equal(rendered.container.querySelector('.dxz-summary-menu'), null)
   assert.equal(rendered.container.querySelector('.dxz-summary-btn').getAttribute('aria-label'), '总结')
 })
@@ -1561,11 +1622,11 @@ test('right-clicking a group exposes designed actions and opens filtered statist
   const summarize = actions.find((action) => action.id === 'summarize')
   assert.deepEqual(
     summarize.children.map((action) => action.id),
-    ['today', 'week', 'all'],
+    ['today', 'week', 'month', 'all'],
   )
   assert.deepEqual(
     summarize.children.map((action) => action.label),
-    ['今天', '本周', '全部'],
+    ['今天', '本周', '本月', '全部'],
   )
   assert.equal(actions.find((action) => action.id === 'statistics').separatorBefore, true)
 

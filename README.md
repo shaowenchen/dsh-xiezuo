@@ -32,7 +32,7 @@ Open **Xiezuo** in the DSH sidebar:
   highlights every match, and steps through matches with up/down
   (Enter / Shift+Enter).
 - **Group summary** — in a group chat's header, the **Summary** menu summarizes
-  today, one week, or all cached messages. The prompt is built from the locally
+  today, one week, this month, or all cached messages. The prompt is built from the locally
   cached messages of that group only, and each group keeps its own DSH session
   in the first workspace, titled `xiezuo-<short group name>` (the group part is
   capped so titles stay short). Later summaries for the same group reuse that
@@ -47,11 +47,11 @@ Open **Xiezuo** in the DSH sidebar:
 - **Statistics** (bar-chart icon) — a statistics page over the locally cached
   messages: period tabs (today / this week / this month / all), group and
   person filters, overview cards, a trend chart (messages / people / groups),
-  a statistical summary by time, person and group, and ranked active people
-  and groups that can be clicked to filter. Its **Summary** button reads the
-  currently filtered data from the local SQLite cache, creates or reuses a DSH
-  session titled `xiezuo-summary`, sends the summary prompt for the time /
-  person / group dimensions, and opens that session. A **Local cache** section
+  and ranked active people and groups that can be clicked to filter. Its
+  **Summary** button reads the currently filtered group, person and period
+  data from the local SQLite cache, creates or reuses a DSH session titled
+  `xiezuo-summary`, sends the summary prompt for the time / person / group
+  dimensions, and opens that session. A **Local cache** section
   shows the SQLite and image-directory sizes and locations and can clear the
   cache without touching the app configuration.
 - **Markdown messages** — flagged Markdown text, Markdown card bodies and
@@ -61,7 +61,7 @@ Open **Xiezuo** in the DSH sidebar:
   become anchors with `noopener noreferrer nofollow`, Markdown images are not
   auto-fetched, and rendered markdown is length-capped.
 - **Context menus** — right-click a group chat for **Analyze**, **Quote**
-  (Today / Week / All), **Summarize** (Today / Week / All), **Statistics**
+  (Today / Week / All), **Summarize** (Today / Week / This month / All), **Statistics**
   (pre-filtered to that group), **Refresh** and **Copy** (chat name).
   Right-click a message for **Analysis**, **Quote**, **Select**, **Preview**
   (when the message has an image) and **Copy** (message). **Quote** inserts the

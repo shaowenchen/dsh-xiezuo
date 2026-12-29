@@ -9,7 +9,7 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 - Right: the selected chat's messages with sender names, times, quoted text
   and media labels, plus a composer that sends as the app. Enter sends,
   Shift+Enter inserts a newline.
-- Group chat header: a **Summary** menu summarizes today, one week, or all
+- Group chat header: a **Summary** menu summarizes today, one week, this month, or all
   cached messages for that group. Each group gets an independent, reusable DSH
   session in the first workspace titled `xiezuo-<short group name>` (the group
   name part is capped in length); archived sessions are recreated before the
@@ -44,10 +44,11 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   the shared menu and actions dispatch to the live panel handlers.
 - Statistics page: period tabs (today/week/month/all), group and person
   filters, overview cards, a trend chart (messages/people/groups), a
-  statistical summary by time/person/group and ranked active people/groups;
-  all figures use the locally cached messages. **Summary** reads the current
-  filter from the local SQLite cache, creates/reuses the `xiezuo-summary` DSH
-  session with the chat-summary prompt, and opens it. A local-cache section
+  ranked active people/groups list; all figures use the locally cached
+  messages. **Summary** reads the current group, person and period filter from
+  the local SQLite cache, creates/reuses the `xiezuo-summary` DSH session with
+  the chat-summary prompt across time, person and group dimensions, and opens
+  it. A local-cache section
   shows the database/media sizes and paths and clears the cache.
 - App settings: app id, app secret, one open-platform domain (the API base
   `https://<domain>` and event WebSocket `ws://<domain>/v7/event/ws` are
