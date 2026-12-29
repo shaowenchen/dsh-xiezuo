@@ -428,29 +428,28 @@ test('chat list can be collapsed and expanded', async (t) => {
   await flush()
 
   const main = rendered.container.querySelector('.dxz-main')
-  const collapse = rendered.container.querySelector('.dxz-list-collapse')
+  const toggle = rendered.container.querySelector('.dxz-list-toggle')
   assert.ok(main)
-  assert.ok(collapse)
-  assert.equal(collapse.textContent.trim(), '折叠列表')
+  assert.ok(toggle)
+  assert.equal(toggle.textContent.trim(), '折叠列表')
   assert.equal(main.getAttribute('data-list-collapsed'), null)
-  assert.equal(rendered.container.querySelector('.dxz-list-expand'), null)
 
   await act(async () => {
-    collapse.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+    toggle.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
   })
   await flush()
   assert.equal(main.getAttribute('data-list-collapsed'), 'true')
   assert.equal(dom.window.localStorage.getItem(storageKey), '1')
-  const expand = rendered.container.querySelector('.dxz-list-expand')
-  assert.ok(expand)
-  assert.equal(expand.textContent.trim(), '展开列表')
+  assert.equal(toggle.textContent.trim(), '展开列表')
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false')
 
   await act(async () => {
-    expand.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+    toggle.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
   })
   await flush()
   assert.equal(main.getAttribute('data-list-collapsed'), null)
-  assert.equal(rendered.container.querySelector('.dxz-list-expand'), null)
+  assert.equal(toggle.textContent.trim(), '折叠列表')
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true')
   assert.equal(dom.window.localStorage.getItem(storageKey), '0')
 
   const style = document.querySelector('style[data-dsh-xiezuo]')
