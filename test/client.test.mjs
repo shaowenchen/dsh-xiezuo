@@ -765,6 +765,13 @@ test('statistics page renders overview, chart, dimensions and period filters', a
   const onOpen = (event) => opened.push(event.detail?.sessionId)
   dom.window.addEventListener('dsh:open-session', onOpen)
   t.after(() => dom.window.removeEventListener('dsh:open-session', onOpen))
+  const toolbar = rendered.container.querySelector('.dxz-st-toolbar')
+  assert.ok(toolbar)
+  assert.deepEqual(
+    [...toolbar.children].map((child) => child.className),
+    ['dxz-st-tabs', 'dxz-st-filters', 'dxz-btn dxz-btn-primary dxz-btn-sm'],
+    'Summary sits after the filters on the right',
+  )
   const summaryButton = [...rendered.container.querySelectorAll('button')].find(
     (button) => button.textContent.trim() === '总结',
   )
@@ -991,12 +998,14 @@ test('mobile layout switches between the chat list and thread with responsive st
   assert.match(css, /\.dxz-root\{[^}]*overflow:hidden/)
   assert.match(css, /\.dxz-md-pre\{[^}]*white-space:pre-wrap/)
   assert.match(css, /\.dxz-md-table th,\.dxz-md-table td\{[^}]*white-space:normal/)
-  assert.match(css, /\.dxz-st-toolbar>\.dxz-btn\{flex:1 1 100%\}/)
+  assert.match(css, /\.dxz-st-toolbar>\.dxz-btn\{flex:0 0 auto;margin-left:auto\}/)
   assert.match(css, /\.dxz-st-filters\{flex:1 1 100%;margin-left:0;flex-direction:column;align-items:stretch/)
   assert.match(css, /\.dxz-preview-btn\{width:44px;height:44px/)
   assert.match(css, /\.dxz-jump-latest\{right:26px;bottom:12px;width:44px;height:44px\}/)
   assert.match(css, /\.dxz-icon-btn\{width:40px;height:40px\}/)
   assert.match(css, /\.dxz-btn\{height:40px;padding:0 12px;font-size:13px\}/)
+  assert.match(css, /\.dxz-actions\{[^}]*justify-content:flex-end\}/)
+  assert.match(css, /\.dxz-preview-actions\{[^}]*justify-content:flex-end\}/)
   assert.match(css, /\.dxz-preview-mask\{padding:0;align-items:flex-end\}/)
   assert.match(css, /env\(safe-area-inset-bottom/)
 
