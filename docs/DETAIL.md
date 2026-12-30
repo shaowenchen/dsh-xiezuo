@@ -44,10 +44,13 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   (chat name). Message actions: Insights, Quote (Today/Week/All), Select,
   Preview (when an image is present) and Copy (message). Quote inserts the
   period's messages into the insights composer; Insights inserts the current
-  message or all multi-selected messages. Selecting a message enters
-  multi-select mode with checkboxes and a selection toolbar; select multiple
-  messages and choose Insights to quote them together. Icons are registered for
-  the shared menu and actions dispatch to the live panel handlers.
+  message or all multi-selected messages. When the optional client service
+  `dshTasks` is available, message actions also offer Add to Tasks, creating one
+  `right-click` todo per current or selected message (chat, sender, time, text).
+  Selecting a message enters multi-select mode with checkboxes and a selection
+  toolbar; select multiple messages and choose Insights to quote them together.
+  Icons are registered for the shared menu and actions dispatch to the live
+  panel handlers.
 - Statistics page: period tabs (today/week/month/all), group and person
   filters, overview cards, a trend chart (messages/people/groups), a
   ranked active people/groups list; all figures use the locally cached

@@ -71,10 +71,13 @@ Open **Xiezuo** in the DSH sidebar:
   (Today / Week / All), **Summarize** (Today / Week / This month / All), **Statistics**
   (pre-filtered to that group), **Refresh** and **Copy** (chat name).
   Right-click a message for **Insights**, **Quote**, **Select**, **Preview**
-  (when the message has an image) and **Copy** (message). **Quote** inserts the
-  selected period's messages into the insights composer; **Insights** quotes
-  the message or all multi-selected messages. Menus use the DSH shared context
-  menu with icons and keyboard support.
+  (when the message has an image) and **Copy** (message). When the dsh-tasks
+  plugin is available, messages also offer **Add to Tasks**, creating one
+  to-do per single or multi-selected message with its chat, sender, time and
+  full message text. **Quote** inserts the selected period's messages into the
+  insights composer; **Insights** quotes the message or all multi-selected
+  messages. Menus use the DSH shared context menu with icons and keyboard
+  support.
 - **App settings** (gear icon) — app id, app secret, one **open platform
   domain** field, refresh interval, history lookback, a **local persistence
   cache** switch and a **Clear local cache** button, plus live connection

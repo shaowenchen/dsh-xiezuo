@@ -1871,6 +1871,77 @@ test('right-clicking a message exposes quote, copy and image actions safely', as
   assert.ok(inserted[0].text.includes('引用：原始告警'))
 })
 
+test('message context menu adds selected messages to tasks when dshTasks is available', async (t) => {
+  const menu = fakeContextMenus()
+  const added = []
+  const dshTasks = {
+    async addTodo(input) {
+      added.push(input)
+      return { id: `todo-${added.length}`, ...input }
+    },
+  }
+  const host = setupFetch(makeState())
+  const rendered = await renderPanel(
+    makeState(),
+    null,
+    { useContextMenu: menu.useContextMenu },
+    { contextMenus: menu.service, dshTasks },
+  )
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+
+  const message = rendered.container.querySelector('.dxz-msg[data-msg-id="m1"]')
+  assert.ok(message)
+  await act(async () => {
+    message.dispatchEvent(
+      new dom.window.MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        clientX: 40,
+        clientY: 50,
+      }),
+    )
+  })
+  const target = menu.opened[0].target
+  const actions = menu.resolve(target)
+  const addTodo = actions.find((action) => action.id === 'addTodo')
+  assert.ok(addTodo, 'the message context menu exposes Add to Tasks')
+  assert.equal(addTodo.label, '添加到待办')
+  assert.equal(addTodo.icon.key, 'xiezuo.todo')
+
+  await act(async () => {
+    addTodo.run()
+  })
+  await flush()
+  assert.equal(added.length, 1)
+  assert.match(added[0].title, /张三/)
+  assert.ok(added[0].title.includes('网关 5xx 升了'))
+  assert.match(added[0].note, /群聊：运维值班群/)
+  assert.match(added[0].note, /发送者：张三/)
+  assert.match(added[0].note, /消息：网关 5xx 升了/)
+  assert.equal(added[0].source, 'right-click')
+  assert.equal(added[0].sessionId, undefined)
+  assert.ok(menu.notices.some((notice) => notice.text === '已添加到待办' && notice.success === true))
+
+  const selectedTarget = {
+    kind: 'xiezuoMessage',
+    value: { ...target.value, selectionMode: true, selectedIds: ['m1', 'm2'] },
+  }
+  const selectedActions = menu.resolve(selectedTarget)
+  const addSelected = selectedActions.find((action) => action.id === 'addTodo')
+  assert.ok(addSelected)
+  await act(async () => {
+    addSelected.run()
+  })
+  await flush()
+  assert.equal(added.length, 3, 'multi-select adds one todo per selected message')
+  assert.ok(added.some((todo) => todo.title.includes('李四') && todo.title.includes('变更公告')))
+  assert.ok(menu.notices.some((notice) => notice.text === '已添加 2 个待办' && notice.success === true))
+})
+
 test('right-click multi-select quotes all selected messages into analysis composer', async (t) => {
   const menu = fakeContextMenus()
   const inserted = []
