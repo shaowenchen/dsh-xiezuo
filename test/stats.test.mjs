@@ -125,6 +125,10 @@ test('summary prompt is built from the filtered messages and includes all dimens
   assert.ok(built.prompt.includes('群一'))
   assert.ok(built.prompt.includes('当前') === false)
   assert.ok(built.prompt.includes('全部群聊'))
+  assert.ok(built.prompt.includes('200–400 字'))
+  assert.ok(built.prompt.includes('不要逐条复述'))
+  assert.ok(built.prompt.includes('风险与待办'))
+  assert.ok(!built.prompt.includes('请输出：1.'), 'the old verbose five-part outline is gone')
   const filtered = buildChatSummaryPrompt({
     messages,
     chats,
@@ -162,6 +166,7 @@ test('summary prompt supports group x time, person x time and combined scopes', 
   })
   assert.match(group.prompt, /总结该群在这段时间的聊天情况/)
   assert.ok(group.prompt.includes('群聊 × 时间'))
+  assert.ok(group.prompt.includes('聚焦本群的重要讨论'))
   assert.ok(group.prompt.includes('群聊：群一'))
   assert.ok(group.prompt.includes('成员：全部成员'))
 
@@ -174,6 +179,7 @@ test('summary prompt supports group x time, person x time and combined scopes', 
   })
   assert.match(person.prompt, /成员「张三」跨群聊/)
   assert.ok(person.prompt.includes('成员 × 时间'))
+  assert.ok(person.prompt.includes('聚焦此人参与的事项'))
   assert.ok(person.prompt.includes('群聊：全部群聊'))
   assert.ok(person.prompt.includes('成员：张三'))
   assert.ok(person.prompt.includes('message m1'))
@@ -190,6 +196,7 @@ test('summary prompt supports group x time, person x time and combined scopes', 
   })
   assert.match(combined.prompt, /群聊「群一」中成员「张三」/)
   assert.ok(combined.prompt.includes('群聊 × 成员 × 时间'))
+  assert.ok(combined.prompt.includes('聚焦此人的主要观点'))
   assert.equal(combined.messages, 1)
 })
 
