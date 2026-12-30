@@ -40,8 +40,8 @@ Open **Xiezuo** in the DSH sidebar:
   in the first workspace, titled `xiezuo-<short group name>` (the group part is
   capped so titles stay short). Later summaries for the same group reuse that
   session; an archived session is recreated automatically.
-- **Inline analysis** — right-click a message and choose **Quote for analysis**
-  to open an **Analysis** tab beside the group chat (without leaving the panel)
+- **Inline insights** — right-click a message and choose **Insights**
+  to open an **Insights** tab beside the group chat (without leaving the panel)
   and insert the quoted message, sender and time into the native DSH composer;
   add a question and send. Each group reuses its own analysis session titled
   `xiezuo-<short group name>-分析` in the first workspace, and a stale session is
@@ -67,12 +67,12 @@ Open **Xiezuo** in the DSH sidebar:
   safe links. Raw HTML stays literal text, only `http`/`https`/`mailto` links
   become anchors with `noopener noreferrer nofollow`, Markdown images are not
   auto-fetched, and rendered markdown is length-capped.
-- **Context menus** — right-click a group chat for **Analyze**, **Quote**
+- **Context menus** — right-click a group chat for **Insights**, **Quote**
   (Today / Week / All), **Summarize** (Today / Week / This month / All), **Statistics**
   (pre-filtered to that group), **Refresh** and **Copy** (chat name).
-  Right-click a message for **Analysis**, **Quote**, **Select**, **Preview**
+  Right-click a message for **Insights**, **Quote**, **Select**, **Preview**
   (when the message has an image) and **Copy** (message). **Quote** inserts the
-  selected period's messages into the analysis composer; **Analysis** quotes
+  selected period's messages into the insights composer; **Insights** quotes
   the message or all multi-selected messages. Menus use the DSH shared context
   menu with icons and keyboard support.
 - **App settings** (gear icon) — app id, app secret, one **open platform

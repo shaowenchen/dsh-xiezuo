@@ -1337,11 +1337,11 @@ test('quoting a group message opens the analysis tab and fills the native compos
   assert.ok(rendered.container.querySelector('.dxz-thread-tabs'), 'group chats get conversation tabs')
   const threadTabs = [...rendered.container.querySelectorAll('.dxz-thread-tab')]
   const chatTab = threadTabs.find((tab) => tab.textContent === '群聊')
-  const analysisTab = threadTabs.find((tab) => tab.textContent === '分析')
+  const analysisTab = threadTabs.find((tab) => tab.textContent === '洞察')
   assert.ok(chatTab && analysisTab)
   assert.equal(chatTab.getAttribute('aria-selected'), 'true')
   assert.equal(chatTab.textContent, '群聊')
-  assert.equal(analysisTab.textContent, '分析')
+  assert.equal(analysisTab.textContent, '洞察')
 
   const quoteByMenu = async (messageId) => {
     const message = rendered.container.querySelector(`.dxz-msg[data-msg-id="${messageId}"]`)
@@ -1679,7 +1679,7 @@ test('right-clicking a group exposes designed actions and opens filtered statist
   )
   assert.deepEqual(
     actions.map((action) => action.label),
-    ['分析', '引用', '总结', '统计', '刷新', '复制'],
+    ['洞察', '引用', '总结', '统计', '刷新', '复制'],
   )
   const quote = actions.find((action) => action.id === 'quote')
   assert.deepEqual(
@@ -1824,7 +1824,7 @@ test('right-clicking a message exposes quote, copy and image actions safely', as
   )
   assert.deepEqual(
     actions.map((action) => action.label),
-    ['分析', '引用', '选择', '预览', '复制'],
+    ['洞察', '引用', '选择', '预览', '复制'],
   )
   assert.deepEqual(
     actions.find((action) => action.id === 'quote').children.map((action) => action.label),
@@ -1940,7 +1940,7 @@ test('right-click multi-select quotes all selected messages into analysis compos
   )
   assert.deepEqual(
     actions.map((action) => action.label),
-    ['分析', '引用', '选择', '复制'],
+    ['洞察', '引用', '选择', '复制'],
   )
   await act(async () => {
     actions.find((action) => action.id === 'select').run()
@@ -1950,7 +1950,7 @@ test('right-click multi-select quotes all selected messages into analysis compos
   assert.ok(bar, 'entering selection mode shows the selection toolbar')
   assert.match(bar.textContent, /已选 1 条/)
   assert.ok(
-    [...bar.querySelectorAll('button')].find((button) => button.textContent.trim() === '分析'),
+    [...bar.querySelectorAll('button')].find((button) => button.textContent.trim() === '洞察'),
     'selection analysis is a text button',
   )
   assert.equal(rendered.container.querySelectorAll('.dxz-msg-check').length, 2)
@@ -1970,7 +1970,7 @@ test('right-click multi-select quotes all selected messages into analysis compos
   )
   assert.deepEqual(
     actions.map((action) => action.label),
-    ['分析', '引用', '选择', '全选', '取消'],
+    ['洞察', '引用', '选择', '全选', '取消'],
   )
   await act(async () => {
     actions.find((action) => action.id === 'select').run()
@@ -1988,7 +1988,7 @@ test('right-click multi-select quotes all selected messages into analysis compos
   actions = menu.resolve(target)
   assert.deepEqual(
     actions.map((action) => action.label),
-    ['分析', '引用', '取消选择', '全选', '取消'],
+    ['洞察', '引用', '取消选择', '全选', '取消'],
   )
   await act(async () => {
     actions.find((action) => action.id === 'analyze').run()

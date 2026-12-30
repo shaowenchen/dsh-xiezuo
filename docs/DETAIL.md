@@ -23,9 +23,9 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   safe links). Raw HTML remains escaped text, only http/https/mailto links are
   anchors with `noopener noreferrer nofollow`, markdown images do not trigger
   network fetches, and input is length-capped; no HTML injection path exists.
-- Group chat analysis and quotes: right-click a message and choose Quote for
-  analysis (the sender meta row itself stays clean without an inline quote
-  icon). It opens an in-panel Analysis tab that embeds the native DSH
+- Group chat insights and quotes: right-click a message and choose Insights
+  (the sender meta row itself stays clean without an inline quote
+  icon). It opens an in-panel Insights tab that embeds the native DSH
   conversation and composer through `sessions.retain` + `SessionProvider` +
   `conversation.content`, inserting the quoted message as a composer quote
   rather than sending a summary or leaving the panel. The per-group analysis
@@ -39,14 +39,14 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   re-injected when the content signature changes.
 - Context menus use the DSH shared `contextMenus` service with custom target
   families for group rows (`xiezuoChat`) and message rows (`xiezuoMessage`).
-  Group actions: Analyze, Quote (Today/Week/All submenu), Summarize
+  Group actions: Insights, Quote (Today/Week/All submenu), Summarize
   (Today/Week/All submenu), Statistics pre-filtered to the group, Refresh, Copy
-  (chat name). Message actions: Analysis, Quote (Today/Week/All), Select,
+  (chat name). Message actions: Insights, Quote (Today/Week/All), Select,
   Preview (when an image is present) and Copy (message). Quote inserts the
-  period's messages into the analysis composer; Analysis inserts the current
+  period's messages into the insights composer; Insights inserts the current
   message or all multi-selected messages. Selecting a message enters
   multi-select mode with checkboxes and a selection toolbar; select multiple
-  messages and choose Analysis to quote them together. Icons are registered for
+  messages and choose Insights to quote them together. Icons are registered for
   the shared menu and actions dispatch to the live panel handlers.
 - Statistics page: period tabs (today/week/month/all), group and person
   filters, overview cards, a trend chart (messages/people/groups), a
