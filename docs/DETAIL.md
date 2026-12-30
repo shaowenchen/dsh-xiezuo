@@ -53,8 +53,8 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   ranked active people/groups list; all figures use the locally cached
   messages. **Summary** reads the current group, person and period filter from
   the local SQLite cache, creates/reuses the `xiezuo-summary` DSH session with
-  the chat-summary prompt across time, person and group dimensions, and opens
-  it. A local-cache section
+  a dimension-aware prompt for group × time, person × time or group × person ×
+  time, and opens it. A local-cache section
   shows the database/media sizes and paths and clears the cache.
 - App settings: app id, app secret, one open-platform domain (the API base
   `https://<domain>` and event WebSocket `ws://<domain>/v7/event/ws` are

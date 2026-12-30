@@ -151,6 +151,48 @@ test('summary prompt is built from the filtered messages and includes all dimens
   assert.ok(limited.prompt.includes('优先保留较新的消息'))
 })
 
+test('summary prompt supports group x time, person x time and combined scopes', () => {
+  const { messages, chats } = fixture()
+  const group = buildChatSummaryPrompt({
+    messages,
+    chats,
+    period: 'month',
+    groupId: 'c1',
+    now: NOW,
+  })
+  assert.match(group.prompt, /总结该群在这段时间的聊天情况/)
+  assert.ok(group.prompt.includes('群聊 × 时间'))
+  assert.ok(group.prompt.includes('群聊：群一'))
+  assert.ok(group.prompt.includes('成员：全部成员'))
+
+  const person = buildChatSummaryPrompt({
+    messages,
+    chats,
+    period: 'all',
+    senderId: 'u1',
+    now: NOW,
+  })
+  assert.match(person.prompt, /成员「张三」跨群聊/)
+  assert.ok(person.prompt.includes('成员 × 时间'))
+  assert.ok(person.prompt.includes('群聊：全部群聊'))
+  assert.ok(person.prompt.includes('成员：张三'))
+  assert.ok(person.prompt.includes('message m1'))
+  assert.ok(person.prompt.includes('message m3'))
+  assert.ok(!person.prompt.includes('message m2'))
+
+  const combined = buildChatSummaryPrompt({
+    messages,
+    chats,
+    period: 'today',
+    groupId: 'c1',
+    senderId: 'u1',
+    now: NOW,
+  })
+  assert.match(combined.prompt, /群聊「群一」中成员「张三」/)
+  assert.ok(combined.prompt.includes('群聊 × 成员 × 时间'))
+  assert.equal(combined.messages, 1)
+})
+
 
 test('chat quote bundle filters by group and period and caps output', () => {
   const { messages, chats } = fixture()

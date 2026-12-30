@@ -55,8 +55,9 @@ Open **Xiezuo** in the DSH sidebar:
   and ranked active people and groups that can be clicked to filter. Its
   **Summary** button reads the currently filtered group, person and period
   data from the local SQLite cache, creates or reuses a DSH session titled
-  `xiezuo-summary`, sends the summary prompt for the time / person / group
-  dimensions, and opens that session. A **Local cache** section
+  `xiezuo-summary`, sends a dimension-aware prompt for group × time,
+  person × time or the combined group × person × time scope, and opens that
+  session. A **Local cache** section
   shows the SQLite and image-directory sizes and locations and can clear the
   cache without touching the app configuration.
 - **Markdown messages** — flagged Markdown text, Markdown card bodies and
