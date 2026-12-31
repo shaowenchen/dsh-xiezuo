@@ -467,6 +467,27 @@ test('chat list can be collapsed and expanded', async (t) => {
   )
 })
 
+test('sidebar entry renders the Xiezuo inline SVG at the requested size', () => {
+  const host = makeHost()
+  plugin.apply(host.ctx)
+  try {
+    const entry = host.registrations.find((item) => item.options.name === 'sidebar.panellist')
+    assert.ok(entry, 'the sidebar panellist entry is registered')
+    assert.equal(entry.options.id, 'xiezuo')
+    const icon = entry.component({ size: 18, active: true })
+    assert.equal(icon.type, 'svg')
+    assert.equal(icon.props.width, 18)
+    assert.equal(icon.props.height, 18)
+    assert.match(icon.props.style.color, /dsw-alias-label-primary/)
+    assert.equal(icon.props.children.length, 2)
+    const fallback = entry.component({})
+    assert.equal(fallback.props.width, 16)
+    assert.equal(fallback.props.height, 16)
+  } finally {
+    host.dispose()
+  }
+})
+
 test('unconfigured panel shows the setup form and saves credentials', async (t) => {
   const initial = makeState({ configured: false, status: 'unconfigured', appId: '', connection: null, chats: [] })
   const host = setupFetch(initial)
