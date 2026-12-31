@@ -110,13 +110,17 @@ declares `dsh.bundle.patch`). Restart `dsh web` afterwards; the panel appears
 as **Xiezuo** in the sidebar. To pin a specific commit, append `#<commit>`:
 `github:shaowenchen/dsh-xiezuo#<commit>`.
 
-Or install a local checkout:
+Local `link:` / `file:` installs are deprecated. For local development,
+commit and push the changes to GitHub first, then update from the GitHub
+source:
 
 ```sh
-dsh plugin --profile web add file:/path/to/dsh-xiezuo
+dsh plugin --profile web update dsh-xiezuo
 ```
 
-Or use **Plugins** > **Add plugin** in the DSH UI with the GitHub spec above.
+The profile dependency must use `github:shaowenchen/dsh-xiezuo` (not a local
+path). Or use **Plugins** > **Add plugin** in the DSH UI with the GitHub spec
+above.
 
 Requires DSH `>=0.3.0-rc.1 <0.5.0` and Node.js `>=22`.
 
@@ -267,6 +271,11 @@ open chat every few seconds, other chats in the background).
 npm install
 npm test
 ```
+
+After local changes pass tests, commit and push to `shaowenchen/dsh-xiezuo`,
+then update the running profile from GitHub with
+`dsh plugin --profile web update dsh-xiezuo`. Do not install local `link:` or
+`file:` paths.
 
 The tests cover KSO-1 signing, event encryption/signature verification and
 decryption, message text extraction, the store (including local SQLite

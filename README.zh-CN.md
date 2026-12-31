@@ -80,13 +80,15 @@ profile 的 `dsh.profile.bundles`（该包声明了 `dsh.bundle.patch`）。之�
 `dsh web`，侧边栏会出现 **Xiezuo** 面板。需要固定某个提交时可在末尾追加
 `#<commit>`：`github:shaowenchen/dsh-xiezuo#<commit>`。
 
-也可以安装本地 checkout：
+本地 `link:` / `file:` 安装方式已废弃。本地开发时请先 commit + push 到 GitHub，
+再从 GitHub 源更新：
 
 ```sh
-dsh plugin --profile web add file:/path/to/dsh-xiezuo
+dsh plugin --profile web update dsh-xiezuo
 ```
 
-或者在 DSH 界面的 **Plugins** > **Add plugin** 中填写上面的 GitHub 安装地址。
+profile 依赖行必须使用 `github:shaowenchen/dsh-xiezuo`，不能使用本地路径。
+也可以在 DSH 界面的 **Plugins** > **Add plugin** 中填写上面的 GitHub 安装地址。
 
 要求 DSH `>=0.3.0-rc.1 <0.5.0`、Node.js `>=22`。
 
@@ -202,6 +204,10 @@ WebSocket 还没有收到事件，消息仍会通过历史接口刷新（当前�
 npm install
 npm test
 ```
+
+本地改动通过测试后，先 commit + push 到 `shaowenchen/dsh-xiezuo`，再从 GitHub 源
+更新当前 profile：`dsh plugin --profile web update dsh-xiezuo`。不要使用本地
+`link:` 或 `file:` 路径安装。
 
 测试覆盖 KSO-1 签名、事件加密/验签/解密、消息正文抽取、存储（包括本地 SQLite
 持久化和单聊标题解析）、完整的 mock WebSocket + HTTP 往返（连接、事件、ACK、历史
