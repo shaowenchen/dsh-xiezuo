@@ -37,7 +37,7 @@ const plugin = registration.factory((specifier) => {
   return require(specifier)
 })
 
-function makeHost(services = {}) {
+function makeHost(services = {}, language = 'zh') {
   const registrations = []
   const locales = new Map()
   const disposers = []
@@ -56,7 +56,7 @@ function makeHost(services = {}) {
         return () => {}
       },
       bind(namespace) {
-        return (key) => locales.get(namespace)?.zh?.[key] ?? key
+        return (key) => locales.get(namespace)?.[language]?.[key] ?? key
       },
     },
     slots: {
@@ -330,8 +330,8 @@ function setupFetch(initialState, initialMessages = makeMessages()) {
   }
 }
 
-async function renderPanel(initialState, t, extraProps = {}, hostServices = {}) {
-  const host = makeHost(hostServices)
+async function renderPanel(initialState, t, extraProps = {}, hostServices = {}, language = 'zh') {
+  const host = makeHost(hostServices, language)
   plugin.apply(host.ctx)
   const main = host.registrations.find((entry) => entry.options.name === 'main')
   assert.ok(main, 'main panel is registered')
@@ -666,21 +666,33 @@ test('settings expose the local cache switch and clear-cache action', async (t) 
   const checkbox = rendered.container.querySelector('.dxz-check-row input[type="checkbox"]')
   assert.ok(checkbox, 'cache switch checkbox exists')
   assert.equal(checkbox.checked, true)
+  assert.equal(checkbox.getAttribute('aria-label'), '本地持久化缓存')
+  const checkLabel = rendered.container.querySelector('.dxz-check-row')
+  assert.equal(checkLabel.textContent.trim(), '缓存')
+  assert.equal(checkLabel.getAttribute('title'), '本地持久化缓存')
   const originalConfirm = dom.window.confirm
   dom.window.confirm = () => true
-  for (const label of ['保存并连接', '重新连接', '刷新会话', '清除本地缓存']) {
+  for (const [visible, full] of [
+    ['保存', '保存并连接'],
+    ['重新连接', '重新连接'],
+    ['刷新', '刷新会话'],
+    ['清除', '清除本地缓存'],
+  ]) {
     const action = [...rendered.container.querySelectorAll('button')].find((button) =>
-      button.textContent.includes(label),
+      button.getAttribute('title') === full && button.getAttribute('aria-label') === full,
     )
-    assert.ok(action, `${label} button exists`)
-    assert.match(action.textContent, new RegExp(label))
+    assert.ok(action, `${full} button exists`)
+    assert.equal(action.textContent.trim(), visible)
   }
   const settingsBack = [...rendered.container.querySelectorAll('button')].find(
-    (button) => button.textContent.trim() === '返回会话',
+    (button) =>
+      button.getAttribute('title') === '返回会话' &&
+      button.getAttribute('aria-label') === '返回会话',
   )
   assert.ok(settingsBack, 'settings back action is a text button')
+  assert.equal(settingsBack.textContent.trim(), '返回')
   const clearButton = [...rendered.container.querySelectorAll('button')].find((button) =>
-    button.textContent.includes('清除本地缓存'),
+    button.getAttribute('aria-label') === '清除本地缓存',
   )
   assert.ok(clearButton, 'clear cache button exists')
   await act(async () => {
@@ -700,6 +712,125 @@ test('settings expose the local cache switch and clear-cache action', async (t) 
   )
 })
 
+
+test('English action controls use one-word labels with full tooltips and accessible names', async (t) => {
+  const menu = fakeContextMenus()
+  const dshTasks = {
+    async addTodo(input) {
+      return { id: 'todo-1', ...input }
+    },
+  }
+  const host = setupFetch(makeState())
+  const rendered = await renderPanel(
+    makeState(),
+    null,
+    { useContextMenu: menu.useContextMenu },
+    { contextMenus: menu.service, dshTasks },
+    'en',
+  )
+  t.after(async () => {
+    host.restore()
+    await rendered.unmount()
+  })
+  await flush()
+
+  const click = async (element) => {
+    await act(async () => {
+      element.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }))
+    })
+    await flush()
+  }
+  const buttonByTitle = (full) =>
+    [...rendered.container.querySelectorAll('button')].find(
+      (button) => button.getAttribute('title') === full,
+    )
+
+  const summary = rendered.container.querySelector('.dxz-summary-btn')
+  assert.equal(summary.textContent.trim(), 'Summary')
+  assert.match(summary.getAttribute('title'), /Summarize today/)
+  await click(summary)
+  const monthItem = [...rendered.container.querySelectorAll('.dxz-summary-item')].find(
+    (item) => item.textContent.trim() === 'Month',
+  )
+  assert.ok(monthItem, 'the English summary menu keeps the month choice one word')
+  assert.equal(monthItem.getAttribute('title'), 'This month')
+  assert.equal(monthItem.getAttribute('aria-label'), 'This month')
+  await act(async () => {
+    dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' }))
+  })
+  await flush()
+
+  const message = rendered.container.querySelector('.dxz-msg[data-msg-id="m1"]')
+  assert.ok(message)
+  await act(async () => {
+    message.dispatchEvent(
+      new dom.window.MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        clientX: 40,
+        clientY: 50,
+      }),
+    )
+  })
+  const target = menu.opened.at(-1).target
+  const addTodo = menu.resolve(target).find((action) => action.id === 'addTodo')
+  assert.ok(addTodo)
+  assert.equal(addTodo.label.props.children, 'Tasks')
+  assert.equal(addTodo.label.props.title, 'Add to Tasks')
+  assert.equal(addTodo.label.props['aria-label'], 'Add to Tasks')
+
+  await click(rendered.container.querySelector('button[aria-label="App settings"]'))
+  const save = buttonByTitle('Save and connect')
+  assert.ok(save, 'save button keeps the full label as a tooltip')
+  assert.equal(save.textContent.trim(), 'Save')
+  assert.equal(save.getAttribute('aria-label'), 'Save and connect')
+  const refresh = buttonByTitle('Refresh chats')
+  assert.ok(refresh)
+  assert.equal(refresh.textContent.trim(), 'Refresh')
+  const clear = buttonByTitle('Clear local cache')
+  assert.ok(clear)
+  assert.equal(clear.textContent.trim(), 'Clear')
+  const checkbox = rendered.container.querySelector('.dxz-check-row input[type="checkbox"]')
+  assert.equal(checkbox.getAttribute('aria-label'), 'Persist local cache')
+  const checkLabel = rendered.container.querySelector('.dxz-check-row')
+  assert.equal(checkLabel.textContent.trim(), 'Cache')
+  assert.equal(checkLabel.getAttribute('title'), 'Persist local cache')
+  const settingsBack = buttonByTitle('Back to chats')
+  assert.ok(settingsBack)
+  assert.equal(settingsBack.textContent.trim(), 'Back')
+
+  await click(settingsBack)
+  await click(rendered.container.querySelector('button[aria-label="Statistics"]'))
+  await flush()
+  await flush()
+  const week = [...rendered.container.querySelectorAll('.dxz-st-tab')].find(
+    (button) => button.textContent.trim() === 'Week',
+  )
+  assert.ok(week)
+  assert.equal(week.getAttribute('title'), 'This week')
+  assert.equal(week.getAttribute('aria-label'), 'This week')
+  const monthTab = [...rendered.container.querySelectorAll('.dxz-st-tab')].find(
+    (button) => button.textContent.trim() === 'Month',
+  )
+  assert.equal(monthTab.getAttribute('title'), 'This month')
+  const groupSelect = rendered.container.querySelector('select[aria-label="Group"]')
+  const groupAll = groupSelect.querySelector('option[value=""]')
+  assert.equal(groupAll.textContent, 'All')
+  assert.equal(groupAll.getAttribute('title'), 'All groups')
+  assert.equal(groupSelect.getAttribute('title'), 'All groups')
+  const personSelect = rendered.container.querySelector('select[aria-label="Person"]')
+  const personAll = personSelect.querySelector('option[value=""]')
+  assert.equal(personAll.textContent, 'All')
+  assert.equal(personAll.getAttribute('title'), 'All people')
+  assert.equal(personSelect.getAttribute('title'), 'All people')
+  const clearStats = buttonByTitle('Clear cache')
+  assert.ok(clearStats)
+  assert.equal(clearStats.textContent.trim(), 'Clear')
+  assert.equal(clearStats.getAttribute('aria-label'), 'Clear cache')
+  const statsBack = buttonByTitle('Back to chats')
+  assert.ok(statsBack)
+  assert.equal(statsBack.textContent.trim(), 'Back')
+})
 
 test('statistics page renders overview, chart, dimensions and period filters', async (t) => {
   const host = setupFetch(makeState())
@@ -823,9 +954,11 @@ test('statistics page renders overview, chart, dimensions and period filters', a
   assert.match(rendered.container.textContent, /本地缓存/)
   assert.match(rendered.container.textContent, /6\.00 KB/)
   const clearButton = [...rendered.container.querySelectorAll('button')].find(
-    (button) => button.textContent.trim() === '清除缓存',
+    (button) => button.getAttribute('aria-label') === '清除缓存',
   )
   assert.ok(clearButton, 'stats cache clear button exists')
+  assert.equal(clearButton.textContent.trim(), '清除')
+  assert.equal(clearButton.getAttribute('title'), '清除缓存')
   const originalConfirm = dom.window.confirm
   dom.window.confirm = () => true
   try {
@@ -1272,12 +1405,17 @@ test('primary actions show text while remaining icon controls keep localized too
 
   await click(rendered.container.querySelector('button[aria-label="应用设置"]'))
   const save = [...rendered.container.querySelectorAll('button')].find((button) =>
-    button.textContent.includes('保存并连接'),
+    button.getAttribute('title') === '保存并连接',
   )
   assert.ok(save, 'settings save is a text button')
+  assert.equal(save.textContent.trim(), '保存')
   checkIconButtons(rendered.container, 'settings')
 
-  await click([...rendered.container.querySelectorAll('button')].find((button) => button.textContent.trim() === '返回会话'))
+  await click(
+    [...rendered.container.querySelectorAll('button')].find(
+      (button) => button.getAttribute('aria-label') === '返回会话',
+    ),
+  )
   await click(rendered.container.querySelector('button[aria-label="统计"]'))
   const statsSummary = [...rendered.container.querySelectorAll('button')].find(
     (button) => button.textContent.trim() === '总结',
@@ -1930,7 +2068,9 @@ test('message context menu adds selected messages to tasks when dshTasks is avai
   const actions = menu.resolve(target)
   const addTodo = actions.find((action) => action.id === 'addTodo')
   assert.ok(addTodo, 'the message context menu exposes Add to Tasks')
-  assert.equal(addTodo.label, '添加到待办')
+  assert.equal(addTodo.label.props.children, '待办')
+  assert.equal(addTodo.label.props.title, '添加到待办')
+  assert.equal(addTodo.label.props['aria-label'], '添加到待办')
   assert.equal(addTodo.icon.key, 'xiezuo.todo')
 
   await act(async () => {

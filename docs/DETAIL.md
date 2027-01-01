@@ -40,18 +40,20 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 - Context menus use the DSH shared `contextMenus` service with custom target
   families for group rows (`xiezuoChat`) and message rows (`xiezuoMessage`).
   Group actions: Insights, Quote (Today/Week/All submenu), Summarize
-  (Today/Week/All submenu), Statistics pre-filtered to the group, Refresh, Copy
+  (Today/Week/Month/All submenu), Statistics pre-filtered to the group, Refresh, Copy
   (chat name). Message actions: Insights, Quote (Today/Week/All), Select,
   Preview (when an image is present) and Copy (message). Quote inserts the
   period's messages into the insights composer; Insights inserts the current
   message or all multi-selected messages. When the optional client service
-  `dshTasks` is available, message actions also offer Add to Tasks, creating one
+  `dshTasks` is available, message actions also offer Tasks (tooltip Add to
+  Tasks), creating one
   `right-click` todo per current or selected message (chat, sender, time, text).
   Selecting a message enters multi-select mode with checkboxes and a selection
   toolbar; select multiple messages and choose Insights to quote them together.
   Icons are registered for the shared menu and actions dispatch to the live
   panel handlers.
-- Statistics page: period tabs (today/week/month/all), group and person
+- Statistics page: period tabs (Today/Week/Month/All, with full ranges in
+  tooltips), group and person
   filters, overview cards, a trend chart (messages/people/groups), a
   ranked active people/groups list; all figures use the locally cached
   messages. **Summary** reads the current group, person and period filter from
@@ -59,12 +61,14 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   a dimension-aware prompt for group × time, person × time or group × person ×
   time, targets a concise 200–400 character summary focused on conclusions,
   key facts and risks/todos, and opens it. A local-cache section
-  shows the database/media sizes and paths and clears the cache.
+  shows the database/media sizes and paths and has a Clear button (tooltip
+  Clear cache).
 - App settings: app id, app secret, one open-platform domain (the API base
   `https://<domain>` and event WebSocket `ws://<domain>/v7/event/ws` are
   derived; `http://`/`https://` inputs are honoured), chat-list refresh
-  interval, history lookback, a local persistence cache switch, a clear-cache
-  button, connection status, and reconnect/refresh actions. Turning the cache
+  interval, history lookback, a Cache switch (tooltip Persist local cache), a
+  Clear button (tooltip Clear local cache), connection status, and
+  reconnect/refresh actions. Turning the cache
   off wipes local data and keeps only process memory; clearing removes cached
   chats/messages/media without touching app settings.
 - Long threads get a right-edge message minimap (draggable thumb, per-message
@@ -78,11 +82,15 @@ Adds a **Xiezuo** entry to the DSH sidebar.
   40–44px, padding narrows to 12px, inputs use 16px, headers/toolbars/cards
   wrap, safe-area padding is honored, long messages/code/tables wrap inside the
   panel, and the image preview becomes a bottom sheet.
-- Navigation and action controls keep visible text labels for back, summary,
-  send, copy/clear, save/reconnect, and the cache switch; compact controls such
-  as refresh, settings, statistics and search remain icon buttons with
-  localized hover tooltips and accessible labels. Tabs, lists and menus keep
-  visible text labels.
+- Clickable action labels are limited to one word (2–4 Chinese characters):
+  Back, Summary, Send, Copy, Clear, Save, Refresh, Tasks, Month, Cache, etc.
+  Full multi-word labels live in `title` tooltips and `aria-label`
+  descriptions (for example Save and connect, Refresh chats, Clear local
+  cache, Back to chats, This week, This month, All groups, Add to Tasks);
+  compact controls such as refresh, settings, statistics and search remain
+  icon buttons with localized hover tooltips and accessible labels. Chat
+  rows, ranked people/groups, chart labels, status badges and message content
+  are data, not action labels, so they keep their values.
 
 ## Requirements
 

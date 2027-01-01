@@ -50,7 +50,7 @@ Open **Xiezuo** in the DSH sidebar:
   latest cached messages are injected automatically into each analysis turn
   when the chat content changes, so manual quoting is optional.
 - **Statistics** (bar-chart icon) — a statistics page over the locally cached
-  messages: period tabs (today / this week / this month / all), group and
+  messages: period tabs (Today / Week / Month / All), group and
   person filters, overview cards, a trend chart (messages / people / groups),
   and ranked active people and groups that can be clicked to filter. Its
   **Summary** button reads the currently filtered group, person and period
@@ -68,19 +68,20 @@ Open **Xiezuo** in the DSH sidebar:
   become anchors with `noopener noreferrer nofollow`, Markdown images are not
   auto-fetched, and rendered markdown is length-capped.
 - **Context menus** — right-click a group chat for **Insights**, **Quote**
-  (Today / Week / All), **Summarize** (Today / Week / This month / All), **Statistics**
+  (Today / Week / All), **Summarize** (Today / Week / Month / All), **Statistics**
   (pre-filtered to that group), **Refresh** and **Copy** (chat name).
   Right-click a message for **Insights**, **Quote**, **Select**, **Preview**
   (when the message has an image) and **Copy** (message). When the dsh-tasks
-  plugin is available, messages also offer **Add to Tasks**, creating one
+  plugin is available, messages also offer **Tasks** (tooltip **Add to Tasks**), creating one
   to-do per single or multi-selected message with its chat, sender, time and
   full message text. **Quote** inserts the selected period's messages into the
   insights composer; **Insights** quotes the message or all multi-selected
   messages. Menus use the DSH shared context menu with icons and keyboard
   support.
 - **App settings** (gear icon) — app id, app secret, one **open platform
-  domain** field, refresh interval, history lookback, a **local persistence
-  cache** switch and a **Clear local cache** button, plus live connection
+  domain** field, refresh interval, history lookback, a **Cache** switch
+  (tooltip **Persist local cache**) and a **Clear** button (tooltip
+  **Clear local cache**), plus live connection
   status, cache/database paths, and a reconnect button.
 - **Mobile & tablet** — up to 1024px (phones and iPad portrait/landscape) the
   chat list and conversation switch to a single fluid pane: the list fills the
@@ -89,11 +90,16 @@ Open **Xiezuo** in the DSH sidebar:
   headers, toolbars, cards and filters wrap. Safe-area insets are respected,
   long messages, code blocks and tables wrap inside the visible panel, and
   image preview becomes a bottom sheet on small screens.
-- **Action controls** — back, summary, send, copy/clear, save/reconnect and the
-  cache switch show visible text labels; compact controls such as refresh,
-  settings, statistics and search remain icon buttons with localized hover
-  tooltips and accessible labels. Tabs, lists and menus keep visible text
-  labels.
+- **Action controls** — clickable labels are limited to one word (2–4
+  Chinese characters): **Save**, **Refresh**, **Clear**, **Back**, **Summary**,
+  **Send**, **Tasks**, **Month**, and the cache switch **Cache**; compact
+  controls such as refresh, settings, statistics and search remain icon
+  buttons with localized hover tooltips and accessible labels. Full
+  multi-word labels stay in `title` tooltips and `aria-label` descriptions
+  (for example **Save and connect**, **Refresh chats**, **Clear local cache**,
+  **Back to chats**, **This week**, **This month**, **All groups**, **Add to
+  Tasks**). Chat rows, ranked people/groups, chart labels, status badges and
+  message content are data, not action labels, so they keep their values.
 
 ## Install
 
