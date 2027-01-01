@@ -80,8 +80,11 @@ Adds a **Xiezuo** entry to the DSH sidebar.
 - On phones and tablets (up to 1024px) the chat list and thread switch to a
   single fluid pane with a back button in the thread header; touch targets are
   40–44px, padding narrows to 12px, inputs use 16px, headers/toolbars/cards
-  wrap, safe-area padding is honored, long messages/code/tables wrap inside the
-  panel, and the image preview becomes a bottom sheet.
+  wrap, safe-area padding is honored on all edges (the chat list and composer
+  avoid the home indicator), the summary menu is clamped to the viewport and
+  scrolls internally, the minimap keeps a 40px touch area, long
+  messages/code/tables stay inside their containers, and the image preview
+  becomes an internally scrollable bottom sheet.
 - Clickable action labels are limited to one word (2–4 Chinese characters):
   Back, Summary, Send, Copy, Clear, Save, Refresh, Tasks, Month, Cache, etc.
   Full multi-word labels live in `title` tooltips and `aria-label`
